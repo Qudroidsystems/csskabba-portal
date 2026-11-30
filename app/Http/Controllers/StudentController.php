@@ -1022,7 +1022,11 @@ public function update(Request $request, $id): JsonResponse
             ->first();
 
         if ($existingClass) {
-            $existingClass->update(['schoolclassid' => $request->schoolclassid]);
+            // Update by id: the Studentclass model's primary key is set to
+            // studentId, so $existingClass->update() would move EVERY row the
+            // student has (all sessions and terms) into the new class.
+            Studentclass::where('id', $existingClass->id)
+                ->update(['schoolclassid' => $request->schoolclassid]);
         } else {
             Studentclass::create([
                 'studentId'     => $id,
@@ -1031,6 +1035,20 @@ public function update(Request $request, $id): JsonResponse
                 'sessionid'     => $request->sessionid,
             ]);
         }
+
+        // A class change also applies to the LATER terms of the same session
+        // (promotion pre-creates rows for terms 1-3). Earlier terms keep the
+        // old class so their results stay where they were recorded.
+        Studentclass::where('studentId', $id)
+            ->where('sessionid', $request->sessionid)
+            ->whereRaw('CAST(termid AS UNSIGNED) > ?', [(int) $request->termid])
+            ->where('schoolclassid', '!=', $request->schoolclassid)
+            ->update(['schoolclassid' => $request->schoolclassid]);
+        StudentCurrentTerm::where('studentId', $id)
+            ->where('sessionId', $request->sessionid)
+            ->where('termId', '>', (int) $request->termid)
+            ->where('schoolclassId', '!=', $request->schoolclassid)
+            ->update(['schoolclassId' => $request->schoolclassid]);
 
         // 3. PromotionStatus
         PromotionStatus::updateOrCreate(
