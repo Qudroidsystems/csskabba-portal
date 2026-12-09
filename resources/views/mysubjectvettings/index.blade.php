@@ -132,7 +132,7 @@
                                 data-term="{{ $a->termid }}"
                                 data-session="{{ $a->sessionid }}"
                                 data-status="{{ $a->status }}"
-                                data-search="{{ strtolower($a->subjectname . ' ' . $a->subjectcode . ' ' . $a->teachername . ' ' . $a->sclass . ' ' . $a->schoolarm) }}">
+                                data-search="{{ strtolower($a->subjectname . ' ' . $a->subjectcode . ' ' . $a->teachername . ' ' . $a->sclass . ' ' . $a->schoolarm . ' ' . $a->sclass . $a->schoolarm . ' ' . $a->termname . ' ' . $a->sessionname . ' ' . $a->status) }}">
                                 <td data-label="Subject">
                                     <span class="subject-name">{{ $a->subjectname ?? '—' }}</span>
                                     @if($a->subjectcode)<span class="subject-code">{{ $a->subjectcode }}</span>@endif
@@ -171,13 +171,13 @@
                                 </td>
                                 <td data-label="Actions" class="text-end">
                                     <div class="d-inline-flex gap-2 align-items-center">
-                                        @if($a->subjectclassid && $a->schoolclassid)
+                                        @if($a->subjectclassid && $a->schoolclassid && $a->termid && $a->sessionid)
                                             <a class="action-btn btn-open"
                                                href="{{ route($cfg['routes']['broadsheet'], [$a->schoolclassid, $a->subjectclassid, $a->staffid ?? 0, $a->termid, $a->sessionid]) }}">
                                                 <i class="ri-eye-line"></i>{{ $a->status === 'completed' ? 'Review' : 'Vet now' }}
                                             </a>
                                         @else
-                                            <span class="action-btn btn-disabled" title="The subject-class for this assignment no longer exists"><i class="ri-link-unlink"></i>Unavailable</span>
+                                            <span class="action-btn btn-disabled" title="The subject class, term or session for this assignment no longer exists. Ask an admin to reassign it."><i class="ri-link-unlink"></i>Needs reassignment</span>
                                         @endif
                                         @if($a->subjectclassid)
                                             <div class="dropdown">
@@ -244,12 +244,12 @@
     let term = '';
 
     function apply() {
-        const q  = (search?.value || '').trim().toLowerCase();
+        const words = (search?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
         const ss = sessSel?.value || '';
         const st = statSel?.value || '';
         let shown = 0;
         rows.forEach(tr => {
-            const ok = (!q || tr.dataset.search.includes(q))
+            const ok = words.every(w => tr.dataset.search.includes(w))
                 && (!ss || tr.dataset.session === ss)
                 && (!term || tr.dataset.term === term)
                 && (!st || tr.dataset.status === st);
