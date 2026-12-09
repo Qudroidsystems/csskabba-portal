@@ -13,6 +13,12 @@ use Illuminate\Support\Facades\DB;
 
 class PromotionRuleTemplateController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('permission:View promotion|Update promotion', ['only' => ['index', 'create', 'edit', 'loadForClass']]);
+        $this->middleware('permission:Update promotion', ['only' => ['store', 'update', 'destroy', 'toggleActive']]);
+    }
+
     public function index()
     {
         $pagetitle = 'Promotion Rule Templates';
