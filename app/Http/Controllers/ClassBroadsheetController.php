@@ -170,8 +170,7 @@ class ClassBroadsheetController extends Controller
         }
 
         // Get students in the class
-        $students = Studentclass::where('studentclass.schoolclassid', $schoolclassid)
-            ->where('studentclass.sessionid', $sessionid)
+        $students = Studentclass::enrolledIn($schoolclassid, $sessionid, $termid)
             ->leftJoin('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
             ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id')
             ->select([
