@@ -10,7 +10,11 @@ class Studentclass extends Model
 {
     use HasFactory;
     protected $table = "studentclass";
-    protected $primaryKey= "studentId";
+    // The table's real primary key is `id`. It used to be declared as
+    // "studentId", which made $row->update()/save() rewrite EVERY
+    // studentclass row the student has (all sessions and terms), not
+    // just the one row that was loaded.
+    protected $primaryKey = "id";
 
     protected $fillable = [
         'studentId',
