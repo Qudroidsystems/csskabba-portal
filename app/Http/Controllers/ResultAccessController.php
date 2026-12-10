@@ -289,7 +289,8 @@ class ResultAccessController extends Controller
             ->leftJoin('users as r', 'r.id', '=', 'result_access_exceptions.revoked_by')
             ->when($request->filled('q'), function ($q) use ($request) {
                 $term = '%' . $request->q . '%';
-                $q->where(fn ($w) => $w->where('s.firstname', 'like', $term)->orWhere('s.lastname', 'like', $term)->orWhere('s.admissionNo', 'like', $term));
+                $q->where(fn ($w) => $w->where('s.firstname', 'like', $term)->orWhere('s.lastname', 'like', $term)->orWhere('s.admissionNo', 'like', $term)
+                    ->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($request->q)));
             })
             ->orderByDesc('result_access_exceptions.id')
             ->limit(200)

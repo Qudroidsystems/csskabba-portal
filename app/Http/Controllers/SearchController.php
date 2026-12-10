@@ -44,18 +44,25 @@ class SearchController extends Controller
         // ============================================================
         if (auth()->user()->can('View student')) {
             Student::where(function($q) use ($query) {
-                    $q->where('first_name', 'like', "%{$query}%")
-                      ->orWhere('last_name', 'like', "%{$query}%")
+                    // Columns are firstname/lastname (first_name/last_name do not exist).
+                    $q->where('firstname', 'like', "%{$query}%")
+                      ->orWhere('lastname', 'like', "%{$query}%")
                       ->orWhere('admissionNo', 'like', "%{$query}%")
-                      ->orWhere(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', "%{$query}%");
+                      ->orWhere(DB::raw("CONCAT(firstname, ' ', lastname)"), 'like', "%{$query}%")
+                      ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($query));
                 })
                 ->limit(8)
                 ->get()
-                ->each(function ($student) use (&$results) {
+                ->tap(function ($students) use (&$formerNames) {
+                    $formerNames = \App\Models\StudentNameChange::forStudents($students->pluck('id')->all());
+                })
+                ->each(function ($student) use (&$results, &$formerNames) {
+                    $former = collect($formerNames[$student->id] ?? [])->pluck('name')->implode(', ');
                     $results[] = [
-                        'title'     => $student->first_name . ' ' . $student->last_name,
-                        'subtitle'  => 'Student · ' . ($student->admissionNo ?? 'No Admission No'),
-                        'url'       => route('student.overview', $student->id),
+                        'title'     => $student->firstname . ' ' . $student->lastname,
+                        'subtitle'  => 'Student · ' . ($student->admissionNo ?? 'No Admission No')
+                                       . ($former !== '' ? ' · formerly ' . $former : ''),
+                        'url'       => route('student.show', $student->id),
                         'icon'      => 'mdi-school',
                         'category'  => 'Students',
                         'model_type'=> 'student',

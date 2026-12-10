@@ -217,7 +217,8 @@ class SchoolPaymentController extends Controller
                             ->orWhere('studentRegistration.admissionNo', 'like', "%{$search}%")
                             ->orWhere('studentRegistration.othername', 'like', "%{$search}%")
                             ->orWhere('schoolclass.schoolclass', 'like', "%{$search}%")
-                            ->orWhere(DB::raw("CONCAT(schoolclass.schoolclass, ' ', COALESCE(schoolarm.arm, ''))"), 'like', "%{$search}%");
+                            ->orWhere(DB::raw("CONCAT(schoolclass.schoolclass, ' ', COALESCE(schoolarm.arm, ''))"), 'like', "%{$search}%")
+                            ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                     });
                 }
                 if ($class = $request->input('class_filter')) {
