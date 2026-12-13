@@ -170,10 +170,10 @@ class ClassPositionService
             $subjectGroups = $broadsheets->groupBy('subject_id');
 
             foreach ($subjectGroups as $subjectId => $subjectRecords) {
-                $validRecordsCum   = $subjectRecords->filter(fn($r) => $r->cum !== null);
+                $validRecordsCum   = $subjectRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->cum));
                 $positionMapCum    = $this->calculatePositionsRaw($validRecordsCum->sortByDesc('cum')->values(), 'cum');
 
-                $validRecordsTotal = $subjectRecords->filter(fn($r) => $r->total !== null);
+                $validRecordsTotal = $subjectRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->total));
                 $positionMapTotal  = $this->calculatePositionsRaw($validRecordsTotal->sortByDesc('total')->values(), 'total');
 
                 // Rank arm positions per arm-group instead of against one fixed arm.
@@ -181,10 +181,10 @@ class ClassPositionService
                 $armPositionMapCum   = [];
 
                 foreach ($subjectRecords->groupBy('student_arm_id') as $armRecords) {
-                    $validArmTotal = $armRecords->filter(fn($r) => $r->total !== null);
+                    $validArmTotal = $armRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->total));
                     $armPositionMapTotal += $this->calculatePositionsRaw($validArmTotal->sortByDesc('total')->values(), 'total');
 
-                    $validArmCum = $armRecords->filter(fn($r) => $r->cum !== null);
+                    $validArmCum = $armRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->cum));
                     $armPositionMapCum += $this->calculatePositionsRaw($validArmCum->sortByDesc('cum')->values(), 'cum');
                 }
 

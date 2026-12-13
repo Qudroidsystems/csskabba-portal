@@ -883,12 +883,13 @@
                     @endfeature
 
                     {{-- CLASSES & RECORDS --}}
-                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View my-principals-comment'))
+                    @php $hasPrincipalsCommentAssignment = auth()->check() && \App\Models\Principalscomment::where('staffId', auth()->id())->exists(); @endphp
+                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment || auth()->user()->can('View my-appraisal'))
                         <li class="menu-title"><i class="ph-folder-open"></i> <span>CLASSES & RECORDS</span></li>
                     @endif
 
                     @feature('classes')
-                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View my-principals-comment'))
+                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment || auth()->user()->can('View my-appraisal'))
                         <li class="nav-item">
                             <a href="#sidebarClasses" class="nav-link menu-link collapsed" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarClasses">
                                 <i class="ph-folder-open"></i> <span>Classes & Subjects</span>
@@ -907,8 +908,11 @@
                                     @can('View my-mock-subject-vettings')
                                         <li class="nav-item"><a href="{{ route('mymocksubjectvettings.index') }}" class="nav-link">Mock Subjects to Vet</a></li>
                                     @endcan
-                                    @can('View my-principals-comment')
+                                    @if (auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment)
                                         <li class="nav-item"><a href="{{ route('myprincipalscomment.index') }}" class="nav-link">Principal's Comment</a></li>
+                                    @endif
+                                    @can('View my-appraisal')
+                                        <li class="nav-item"><a href="{{ route('my-appraisal.index') }}" class="nav-link">My Appraisal</a></li>
                                     @endcan
                                 </ul>
                             </div>
@@ -943,7 +947,7 @@
 
                     {{-- RECORDS AND RESULTS --}}
                     @feature('results')
-                    @if(auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View admin-score-entry') || auth()->user()->can('View report-approvals') || auth()->user()->can('Submit report cards') || auth()->user()->can('Approve report cards'))
+                    @if(auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View admin-score-entry') || auth()->user()->can('View report-approvals') || auth()->user()->can('Submit report cards') || auth()->user()->can('Approve report cards') || auth()->user()->can('View student-academic-profile'))
                         <li class="nav-item">
                             <a href="#sidebarRecords" class="nav-link menu-link collapsed" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarRecords">
                                 <i class="ph-folder-open"></i> <span>Records and Results</span>
@@ -968,6 +972,9 @@
                                     @endcan
                                     @can('View admin-score-entry')
                                         <li class="nav-item"><a href="{{ route('admin.score-entry.index') }}" class="nav-link">Admin Score Entry</a></li>
+                                    @endcan
+                                    @can('View student-academic-profile')
+                                        <li class="nav-item"><a href="{{ route('student-academic-profile.index') }}" class="nav-link">Student Academic Profile</a></li>
                                     @endcan
                                 </ul>
                             </div>
@@ -1200,6 +1207,7 @@
                                 <ul class="nav nav-sm flex-column">
                                     <li class="nav-item"><a href="{{ route('lms.courses.index') }}" class="nav-link">Courses</a></li>
                                     <li class="nav-item"><a href="{{ route('lms.courses.create') }}" class="nav-link">New Course</a></li>
+                                    @if(Route::has('lms.monitor.index'))<li class="nav-item"><a href="{{ route('lms.monitor.index') }}" class="nav-link">Learning Monitor</a></li>@endif
                                     @if(Route::has('lms.bank.index'))<li class="nav-item"><a href="{{ route('lms.bank.index') }}" class="nav-link">Question Bank</a></li>@endif
                                 </ul>
                             </div>
@@ -1585,6 +1593,26 @@
                             </div>
                         </li>
                     @endif
+
+                    {{-- STAFF PERFORMANCE --}}
+                    @canany(['View teacher-performance', 'Manage teacher-appraisal', 'Review teacher-appraisal'])
+                        <li class="menu-title"><i class="ri-more-fill"></i> <span>STAFF PERFORMANCE</span></li>
+                        <li class="nav-item">
+                            <a href="#sidebarStaffPerf" class="nav-link menu-link collapsed" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarStaffPerf">
+                                <i class="ri-medal-2-line"></i> <span>Teacher Performance</span>
+                            </a>
+                            <div class="collapse menu-dropdown" id="sidebarStaffPerf">
+                                <ul class="nav nav-sm flex-column">
+                                    @can('View teacher-performance')
+                                        <li class="nav-item"><a href="{{ route('teacher-performance.index') }}" class="nav-link">Performance Scorecards</a></li>
+                                    @endcan
+                                    @canany(['Manage teacher-appraisal', 'Review teacher-appraisal'])
+                                        <li class="nav-item"><a href="{{ route('appraisals.index') }}" class="nav-link">Appraisals</a></li>
+                                    @endcanany
+                                </ul>
+                            </div>
+                        </li>
+                    @endcanany
 
                     {{-- ADMIN TOOLS --}}
                     @can('View admin-score-entry')
@@ -2251,6 +2279,18 @@
         {title:'Broadsheet Web View',                   url:'{{ route("broadsheet.web-view") }}',                            icon:'mdi-table-eye',               category:'Records & Results',   keywords:['broadsheet','view','class','result','web']},
         {title:'Mock Result Reports',                   url:'{{ route("studentmockreports.index") }}',                       icon:'mdi-file-document-outline',   category:'Records & Results',   keywords:['mock','result','report']},
         {title:'Admin Score Entry',                     url:'{{ route("admin.score-entry.index") }}',                        icon:'mdi-clipboard-edit',          category:'Records & Results',   keywords:['score','entry','admin','marks','results']},
+        @can('View teacher-performance')
+        {title:'Teacher Performance',                   url:'{{ route("teacher-performance.index") }}',                      icon:'mdi-medal-outline',           category:'Staff',               keywords:['teacher','performance','appraisal','punctuality','observation','scorecard']},
+        @endcan
+        @canany(['Manage teacher-appraisal', 'Review teacher-appraisal'])
+        {title:'Teacher Appraisals',                    url:'{{ route("appraisals.index") }}',                               icon:'mdi-clipboard-check-multiple-outline', category:'Staff',     keywords:['appraisal','review','teacher','questions']},
+        @endcanany
+        @can('View my-appraisal')
+        {title:'My Appraisal',                          url:'{{ route("my-appraisal.index") }}',                             icon:'mdi-account-check-outline',   category:'Staff',               keywords:['my','appraisal','performance','review']},
+        @endcan
+        @can('View student-academic-profile')
+        {title:'Student Academic Profile',              url:'{{ route("student-academic-profile.index") }}',                 icon:'mdi-account-star',            category:'Records & Results',   keywords:['student','profile','history','compare','performance','academic']},
+        @endcan
 
         /* ── Admin Tools (Score Management) ── */
         {title:'Score Lock Management',                 url:'{{ route("admin.score-entry.lock-management") }}',              icon:'mdi-lock-open-check',         category:'Admin Tools',         keywords:['lock','unlock','scoresheet','security','admin']},

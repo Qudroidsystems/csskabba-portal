@@ -391,7 +391,7 @@
                     <small class="text-muted">
                         Entering scores on behalf of: <strong>{{ $teacher->name }}</strong> |
                         Subject: <strong>{{ $subjectClass->subject->subject }}</strong> ({{ $subjectClass->subject->subject_code }}) |
-                        Class: <strong>{{ $schoolclass->schoolclass }} {{ $schoolclass->arm->arm ?? '' }}</strong>
+                        Class: <strong>{{ $schoolclass->schoolclass }} {{ $schoolclass?->arms?->arm ?? '' }}</strong>
                     </small>
                 </div>
             </div>

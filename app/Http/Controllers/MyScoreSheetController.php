@@ -1501,54 +1501,12 @@ protected function updateSubjectPositions($subjectclass_id, $staff_id, $term_id,
         return;
     }
 
-    // Class-wide position by cum (using DENSE_RANK logic for ties)
-    $lastVal = null;
-    $currentRank = 0;
-    $sortedByCum = $allStudents->sortByDesc('cum')->values();
-    foreach ($sortedByCum as $idx => $b) {
-        if ($lastVal === null || $b->cum != $lastVal) {
-            $currentRank = $idx + 1;
-            $lastVal = $b->cum;
-        }
-        DB::table('broadsheets')->where('id', $b->id)->update(['subject_position_class' => $currentRank]);
-    }
-
-    // Class-wide position by total
-    $lastVal = null;
-    $currentRank = 0;
-    $sortedByTotal = $allStudents->sortByDesc('total')->values();
-    foreach ($sortedByTotal as $idx => $b) {
-        if ($lastVal === null || $b->total != $lastVal) {
-            $currentRank = $idx + 1;
-            $lastVal = $b->total;
-        }
-        DB::table('broadsheets')->where('id', $b->id)->update(['subject_position_class_total' => $currentRank]);
-    }
-
-    // Arm-specific positions by total
-    foreach ($allStudents->groupBy('schoolclass_id') as $armClassId => $studentsInArm) {
-        $lastVal = null;
-        $currentRank = 0;
-        $sortedByTotalArm = $studentsInArm->sortByDesc('total')->values();
-        foreach ($sortedByTotalArm as $idx => $b) {
-            if ($lastVal === null || $b->total != $lastVal) {
-                $currentRank = $idx + 1;
-                $lastVal = $b->total;
-            }
-            DB::table('broadsheets')->where('id', $b->id)->update(['arm_position' => $currentRank]);
-        }
-
-        // Arm-specific positions by cum
-        $lastVal = null;
-        $currentRank = 0;
-        $sortedByCumArm = $studentsInArm->sortByDesc('cum')->values();
-        foreach ($sortedByCumArm as $idx => $b) {
-            if ($lastVal === null || $b->cum != $lastVal) {
-                $currentRank = $idx + 1;
-                $lastVal = $b->cum;
-            }
-            DB::table('broadsheets')->where('id', $b->id)->update(['arm_position_cum' => $currentRank]);
-        }
+    // Students with no score get no position (they used to tie at 1st).
+    \App\Support\Ranking::writePositions($allStudents, 'cum', 'subject_position_class');
+    \App\Support\Ranking::writePositions($allStudents, 'total', 'subject_position_class_total');
+    foreach ($allStudents->groupBy('schoolclass_id') as $studentsInArm) {
+        \App\Support\Ranking::writePositions($studentsInArm, 'total', 'arm_position');
+        \App\Support\Ranking::writePositions($studentsInArm, 'cum', 'arm_position_cum');
     }
 
     // Null out positions for unregistered students
@@ -1591,29 +1549,8 @@ protected function nullOutStalePositions($subjectClassIds, $term_id, $session_id
 
     protected function updateClassPositions($schoolclassid, $termid, $sessionid)
     {
-        $rank = 0;
-        $lastScore = null;
-        $rows = 0;
-        $pos = PromotionStatus::where('schoolclassid', $schoolclassid)
-            ->where('termid', $termid)
-            ->where('sessionid', $sessionid)
-            ->orderBy('subjectstotalscores', 'DESC')
-            ->get();
-
-        foreach ($pos as $row) {
-            $rows++;
-            if ($lastScore !== $row->subjectstotalscores) {
-                $lastScore = $row->subjectstotalscores;
-                $rank = $rows;
-            }
-            $suffix = match ($rank) {
-                1 => 'st',
-                2 => 'nd',
-                3 => 'rd',
-                default => 'th'
-            };
-            PromotionStatus::where('id', $row->id)->update(['position' => $rank . $suffix]);
-        }
+        // Students with no total get a blank position (they used to tie at 1st).
+        \App\Support\Ranking::classPositions($schoolclassid, $termid, $sessionid);
     }
 
     protected function updateMockClassMetrics($subjectclassid, $staffid, $termid, $sessionid)
@@ -1660,33 +1597,18 @@ protected function nullOutStalePositions($subjectClassIds, $term_id, $session_id
 
     protected function updateMockSubjectPositions($subjectclass_id, $staff_id, $term_id, $session_id)
     {
-        $broadsheets = \App\Models\BroadsheetsMock::query()
+        $rows = DB::table('broadsheetmock')
+            ->join('broadsheet_records_mock', 'broadsheet_records_mock.id', '=', 'broadsheetmock.broadsheet_records_mock_id')
             ->where('broadsheetmock.subjectclass_id', $subjectclass_id)
             ->where('broadsheetmock.staff_id', $staff_id)
             ->where('broadsheetmock.term_id', $term_id)
-            ->leftJoin('broadsheet_records_mock', 'broadsheet_records_mock.id', '=', 'broadsheetmock.broadsheet_records_mock_id')
             ->where('broadsheet_records_mock.session_id', $session_id)
-            ->orderByDesc('broadsheetmock.total')
-            ->orderBy('broadsheetmock.id')
-            ->get(['broadsheetmock.id', 'broadsheetmock.total', 'broadsheetmock.subject_position_class']);
+            ->get(['broadsheetmock.id', 'broadsheetmock.total']);
 
-        if ($broadsheets->isEmpty()) {
-            return;
-        }
+        if ($rows->isEmpty()) return;
 
-        $rank = 0;
-        $lastTotal = null;
-        $lastPosition = 0;
-        foreach ($broadsheets as $b) {
-            $rank++;
-            if ($lastTotal === null || $b->total != $lastTotal) {
-                $lastPosition = $rank;
-                $lastTotal = $b->total;
-            }
-            if ($b->subject_position_class != $lastPosition) {
-                \App\Models\BroadsheetsMock::where('id', $b->id)->update(['subject_position_class' => $lastPosition]);
-            }
-        }
+        // Students with no score get no position (they used to tie at 1st).
+        \App\Support\Ranking::writePositions($rows, 'total', 'subject_position_class', 'broadsheetmock', false);
     }
 
     // =========================================================================

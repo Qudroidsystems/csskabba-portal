@@ -20,8 +20,33 @@ class MyPrincipalsCommentController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:View my-principals-comment',   ['only' => ['index']]);
-        $this->middleware('permission:Update my-principals-comment', ['only' => ['classBroadsheet', 'updateComments']]);
+        // Access = the permission OR an assignment from the Principal's Comment page.
+        // Previously only the permission was checked, so a teacher whose role
+        // lacked it got a 403 even after being assigned a class.
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if (!$user) abort(403);
+
+            $action     = $request->route()->getActionMethod();
+            $permission = $action === 'index'
+                ? 'View my-principals-comment'
+                : 'Update my-principals-comment';
+
+            if ($user->can($permission)) {
+                return $next($request);
+            }
+
+            $assigned = Principalscomment::where('staffId', $user->id);
+            if ($action !== 'index') {
+                $assigned->where('schoolclassid', $request->route('schoolclassid'))
+                         ->where('sessionid',     $request->route('sessionid'))
+                         ->where('termid',        $request->route('termid'));
+            }
+
+            abort_unless($assigned->exists(), 403, 'You are not assigned to this class.');
+
+            return $next($request);
+        })->only(['index', 'classBroadsheet', 'updateComments']);
     }
 
     // =========================================================================
@@ -92,7 +117,11 @@ class MyPrincipalsCommentController extends Controller
                 'studentRegistration.othername   as othername',
                 'studentRegistration.gender      as gender',
                 'studentpicture.picture          as picture',
-            ]);
+            ])
+            // Guard against duplicate studentclass / studentpicture rows
+            // (older data can hold more than one row per student).
+            ->unique('id')
+            ->values();
 
         // ------------------------------------------------------------------
         // 2. School / class meta

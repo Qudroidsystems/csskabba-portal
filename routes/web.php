@@ -34,6 +34,10 @@ use App\Http\Controllers\MockSubjectVettingController;
 use App\Http\Controllers\MyClassController;
 use App\Http\Controllers\MyMockSubjectVettingsController;
 use App\Http\Controllers\MyPrincipalsCommentController;
+use App\Http\Controllers\StudentAcademicProfileController;
+use App\Http\Controllers\TeacherPerformanceController;
+use App\Http\Controllers\AppraisalController;
+use App\Http\Controllers\MyAppraisalController;
 use App\Http\Controllers\MyresultroomController;
 use App\Http\Controllers\MyScoreSheetController;
 use App\Http\Controllers\MySubjectController;
@@ -1466,6 +1470,49 @@ Route::group(['middleware' => ['auth']], function () {
     });
 
     // ===================================================================
+    // STUDENT ACADEMIC PROFILE
+    // ===================================================================
+    Route::prefix('student-academic-profile')->name('student-academic-profile.')->group(function () {
+        Route::get('/', [StudentAcademicProfileController::class, 'index'])->name('index');
+        Route::get('/search', [StudentAcademicProfileController::class, 'search'])->name('search');
+        Route::get('/student/{student}', [StudentAcademicProfileController::class, 'show'])->whereNumber('student')->name('show');
+        Route::get('/compare/{student}/{other}', [StudentAcademicProfileController::class, 'compare'])->whereNumber(['student', 'other'])->name('compare');
+    });
+
+    // ===================================================================
+    // TEACHER PERFORMANCE & APPRAISAL
+    // ===================================================================
+    Route::prefix('teacher-performance')->name('teacher-performance.')->group(function () {
+        Route::get('/', [TeacherPerformanceController::class, 'index'])->name('index');
+        Route::get('/leaderboard', [TeacherPerformanceController::class, 'leaderboard'])->name('leaderboard');
+        Route::get('/teacher/{teacher}', [TeacherPerformanceController::class, 'scorecard'])->whereNumber('teacher')->name('scorecard');
+        Route::get('/teacher/{teacher}/options', [TeacherPerformanceController::class, 'options'])->whereNumber('teacher')->name('options');
+        Route::post('/observations', [TeacherPerformanceController::class, 'storeObservation'])->name('observations.store');
+        Route::delete('/observations/{id}', [TeacherPerformanceController::class, 'destroyObservation'])->whereNumber('id')->name('observations.destroy');
+        Route::post('/lesson-checks', [TeacherPerformanceController::class, 'storeLessonCheck'])->name('lesson-checks.store');
+        Route::delete('/lesson-checks/{id}', [TeacherPerformanceController::class, 'destroyLessonCheck'])->whereNumber('id')->name('lesson-checks.destroy');
+    });
+
+    Route::prefix('appraisals')->name('appraisals.')->group(function () {
+        Route::get('/', [AppraisalController::class, 'index'])->name('index');
+        Route::post('/', [AppraisalController::class, 'store'])->name('store');
+        Route::get('/review/{appraisal}', [AppraisalController::class, 'review'])->name('review');
+        Route::post('/review/{appraisal}', [AppraisalController::class, 'saveReview'])->name('review.save');
+        Route::get('/evidence/{answer}', [AppraisalController::class, 'evidence'])->name('evidence');
+        Route::get('/{cycle}', [AppraisalController::class, 'show'])->whereNumber('cycle')->name('show');
+        Route::put('/{cycle}', [AppraisalController::class, 'update'])->whereNumber('cycle')->name('update');
+        Route::post('/{cycle}/status', [AppraisalController::class, 'setStatus'])->whereNumber('cycle')->name('status');
+        Route::delete('/{cycle}', [AppraisalController::class, 'destroy'])->whereNumber('cycle')->name('destroy');
+    });
+
+    Route::prefix('my-appraisal')->name('my-appraisal.')->group(function () {
+        Route::get('/', [MyAppraisalController::class, 'index'])->name('index');
+        Route::post('/acknowledge/{appraisal}', [MyAppraisalController::class, 'acknowledge'])->name('acknowledge');
+        Route::get('/{cycle}', [MyAppraisalController::class, 'edit'])->whereNumber('cycle')->name('edit');
+        Route::post('/{cycle}', [MyAppraisalController::class, 'save'])->whereNumber('cycle')->name('save');
+    });
+
+    // ===================================================================
     // ADMIN SCORE ENTRY
     // ===================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
@@ -1492,6 +1539,7 @@ Route::group(['middleware' => ['auth']], function () {
             Route::post('/enable-teacher-editing', [AdminScoreEntryController::class, 'enableTeacherEditing'])->name('enable-teacher-editing');
 
             Route::get('/lock-status', [AdminScoreEntryController::class, 'getLockStatus'])->name('lock-status');
+            Route::get('/insights', [AdminScoreEntryController::class, 'insights'])->name('insights');
 
             Route::get('/scoresheet/{subjectclassId}/{teacherId}/{termId}/{sessionId}/{type?}', [AdminScoreEntryController::class, 'showScoresheet'])
                 ->name('scoresheet')
