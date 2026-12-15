@@ -1010,17 +1010,23 @@ class StudentAssessmentController extends Controller
     // PRINT MOCK RESULT (PDF)
     // =========================================================================
 
-    public function printMockResult(Request $request)
+    public function printMockResult(Request $request, ?int $forStudentId = null)
     {
         ini_set('max_execution_time', 120);
         ini_set('memory_limit', '512M');
 
-        $studentId         = auth()->user()->student_id;
+        $studentId         = $forStudentId ?: auth()->user()->student_id;
+
+        // The mobile app (Api\V1\MockResultsController) calls this with
+        // $forStudentId and gets JSON errors instead of a redirect back.
+        $fail = fn (string $msg) => $forStudentId
+            ? response()->json(['success' => false, 'message' => $msg, 'code' => 'unavailable'], 403)
+            : back()->with('error', $msg);
         $selectedSessionId = $request->get('session_id');
         $selectedTermId    = $request->get('term_id');
 
         if (!$studentId) {
-            return back()->with('error', 'Student profile not found.');
+            return $fail('Student profile not found.');
         }
 
         $student = Student::where('id', $studentId)
@@ -1028,13 +1034,13 @@ class StudentAssessmentController extends Controller
             ->first();
 
         if (!$student) {
-            return back()->with('error', 'Student profile not found.');
+            return $fail('Student profile not found.');
         }
 
         $studentClassData = $this->resolveStudentClass($studentId, $selectedSessionId ? (int) $selectedSessionId : null, $selectedTermId ? (int) $selectedTermId : null);
 
         if (!$studentClassData) {
-            return back()->with('error', 'No class data found.');
+            return $fail('No class data found.');
         }
 
         if (!$selectedTermId) {
@@ -1043,6 +1049,7 @@ class StudentAssessmentController extends Controller
 
         $access = $this->resultAccess->check($studentId, (int) $selectedTermId, (int) ($selectedSessionId ?: $studentClassData->session_id), true);
         if (!$access['allowed']) {
+            if ($forStudentId) return $fail($access['message']);
             return redirect()->route('assessments', ['session_id' => $selectedSessionId, 'term_id' => $selectedTermId])
                 ->with('error', $access['message']);
         }

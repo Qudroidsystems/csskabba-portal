@@ -29,32 +29,42 @@ class CustomVerifyCsrfToken extends BaseVerifier
         // TOKEN MISMATCH - HANDLE IT HERE
         // ============================================
         
-        // Store the URL they were trying to access
-        $intendedUrl = $request->fullUrl();
-
         // For AJAX/API requests
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Session expired. Please login again.',
-                'redirect' => route('login', [], false)
+                'message' => 'Your session has expired. Please log in again.',
+                'redirect' => route('login') . '?expired=1',
             ], 419);
         }
 
-        // Log out the user if they were logged in
+        self::expireSession($request);
+
+        return redirect()->route('login')
+            ->with('session_expired', true)
+            ->with('error', 'Your session has expired. Please log in again.');
+    }
+
+    /**
+     * Log out, start a fresh session and remember the page the user was on
+     * (not the form's POST address) so login brings them back to it.
+     */
+    public static function expireSession($request): void
+    {
+        $back = url()->previous();
+        $sameSite = $back && parse_url($back, PHP_URL_HOST) === $request->getHost();
+        $isAuthPage = $back && preg_match('#/(login|logout|password|register|forgot-password|account/password)(/|\\?|$)#', (string) parse_url($back, PHP_URL_PATH) . '/');
+
         if (Auth::check()) {
             Auth::logout();
         }
-
-        // Clear and regenerate session
-        $request->session()->flush();
-        $request->session()->regenerate();
-
-        // Redirect to login with flash data
-        return redirect()->route('login')
-            ->with('session_expired', true)
-            ->with('error', 'Your session has expired. Please login again.')
-            ->with('intended', $intendedUrl);
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            if ($sameSite && !$isAuthPage) {
+                $request->session()->put('url.intended', $back);
+            }
+        }
     }
 
     /**

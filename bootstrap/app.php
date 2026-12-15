@@ -90,26 +90,22 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($e->getStatusCode() !== 419) {
                 return null; // let Laravel handle every other HTTP error
             }
-            $intendedUrl = $request->fullUrl();
+            if ($request->is('api/*')) {
+                return null;
+            }
 
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Session expired. Please login again.',
-                    'redirect' => route('login', [], false)
+                    'message' => 'Your session has expired. Please log in again.',
+                    'redirect' => route('login') . '?expired=1',
                 ], 419);
             }
 
-            if (Auth::check()) {
-                Auth::logout();
-            }
-
-            $request->session()->flush();
-            $request->session()->regenerate();
+            \App\Http\Middleware\CustomVerifyCsrfToken::expireSession($request);
 
             return redirect()->route('login')
                 ->with('session_expired', true)
-                ->with('error', 'Your session has expired. Please login again.')
-                ->with('intended', $intendedUrl);
+                ->with('error', 'Your session has expired. Please log in again.');
         });
     })->create();
