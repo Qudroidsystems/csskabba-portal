@@ -651,13 +651,14 @@
                                                 @endif
 
                                                 <div class="mb-4">
-                                                    <label for="email" class="form-label">Email or phone number <span class="text-danger">*</span></label>
+                                                    <label for="email" class="form-label">Email or username <span class="text-danger">*</span></label>
                                                     <div class="position-relative">
                                                         <input type="text"
                                                                class="form-control apple-input @error('email') is-invalid @enderror"
                                                                id="email"
                                                                name="email"
-                                                               placeholder="Email, or parent's phone number"
+                                                               placeholder="Email, username or phone"
+                                                               autocapitalize="none"
                                                                value="{{ old('email') }}"
                                                                required
                                                                autocomplete="username"
@@ -852,7 +853,7 @@
                     if (passwordInput) shakeElement(passwordInput);
                 @endif
                 // Show error toast for login failure
-                showToast('Login Failed', 'Invalid email or password. Please try again.', 'error');
+                showToast('Login Failed', @json($errors->first()), 'error');
             @endif
 
             // =====================================================
@@ -914,7 +915,8 @@
                 emailInput.addEventListener('blur', function() {
                     const email = this.value.trim();
                     const emailRegex = /^[^\s@]+@([^\s@]+\.)+[^\s@]+$/;
-                    if (email && !emailRegex.test(email)) {
+                    // Usernames and phone numbers have no "@"; only check things that look like an email.
+                    if (email && email.includes('@') && !emailRegex.test(email)) {
                         this.classList.add('is-invalid');
                         let errorDiv = this.parentElement.querySelector('.invalid-feedback');
                         if (!errorDiv) {
