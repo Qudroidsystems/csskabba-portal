@@ -17,7 +17,17 @@
                         <div class="col-md-4"><label class="form-label">Version</label><input name="app_version" class="form-control" value="{{ old('app_version', $s['app_version'] ?? '') }}" placeholder="1.0.0"></div>
                         <div class="col-md-8"><label class="form-label">Google Play link</label><input name="app_play_url" class="form-control" value="{{ old('app_play_url', $s['app_play_url'] ?? '') }}" placeholder="https://play.google.com/store/apps/details?id=…"></div>
                         <div class="col-md-12"><label class="form-label">App Store link (iPhone)</label><input name="app_ios_url" class="form-control" value="{{ old('app_ios_url', $s['app_ios_url'] ?? '') }}" placeholder="https://apps.apple.com/…"></div>
+                        <div class="col-md-6"><label class="form-label">Windows app download link</label><input name="app_windows_url" class="form-control" value="{{ old('app_windows_url', $s['app_windows_url'] ?? '') }}" placeholder="https://…/Setup.exe"></div>
+                        <div class="col-md-6"><label class="form-label">Mac app download link</label><input name="app_mac_url" class="form-control" value="{{ old('app_mac_url', $s['app_mac_url'] ?? '') }}" placeholder="https://…/app.zip"></div>
                     </div>
+                </x-cb.card>
+                <x-cb.card title="Ask users to update" icon="ri-refresh-line">
+                    <p class="small text-muted mb-2">Anyone using an app older than this version sees a "please update" screen with the download link for their phone or computer, and cannot continue until they update. Leave it empty to let every version in.</p>
+                    <div class="row g-2">
+                        <div class="col-md-4"><label class="form-label">Oldest version allowed</label><input name="app_min_version" class="form-control @error('app_min_version') is-invalid @enderror" value="{{ old('app_min_version', $s['app_min_version'] ?? '') }}" placeholder="e.g. 1.0.2">@error('app_min_version')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                        <div class="col-md-8"><label class="form-label">Message on the update screen <span class="text-muted">(optional)</span></label><input name="app_update_message" class="form-control" maxlength="300" value="{{ old('app_update_message', $s['app_update_message'] ?? '') }}" placeholder="A new version of the app is ready. Please update to continue."></div>
+                    </div>
+                    <div class="form-text">Users with a version older than <strong>Version</strong> above (but not older than this) see a gentle "update available" note they can skip.</div>
                 </x-cb.card>
             </div>
             <div class="col-xl-5">

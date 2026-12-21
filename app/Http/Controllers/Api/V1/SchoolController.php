@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\SchoolInformation;
+use App\Services\Website\WebsiteContent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -39,6 +40,35 @@ class SchoolController extends ApiController
             // 'dynamic' = CSS Kabba-type portal (Vite Schools app); 'fixed' = TopClass-type portal (TopClass Schools app).
             'score_model' => config('services.mobile.score_model', 'dynamic'),
             'gpa' => config('services.mobile.score_model', 'dynamic') !== 'fixed',
+            'app' => $this->appInfo(),
         ]);
+    }
+
+    /**
+     * App versions and download links, set by the school under Website → Mobile app.
+     * The app compares its own version with min_version and, if it is older,
+     * shows a "please update" screen with the download link for that device.
+     */
+    protected function appInfo(): array
+    {
+        $get = function (string $key) {
+            try { return WebsiteContent::get($key); } catch (\Throwable $e) { return null; }
+        };
+
+        $apk = null;
+        try {
+            $path = $get('app_apk');
+            if ($path && Storage::disk('public')->exists($path)) $apk = route('site.app.apk');
+        } catch (\Throwable $e) {}
+
+        return [
+            'latest_version' => $get('app_version') ?: null,
+            'min_version'    => $get('app_min_version') ?: null,
+            'update_message' => $get('app_update_message') ?: null,
+            'android_url'    => $get('app_play_url') ?: $apk,
+            'ios_url'        => $get('app_ios_url') ?: null,
+            'windows_url'    => $get('app_windows_url') ?: null,
+            'mac_url'        => $get('app_mac_url') ?: null,
+        ];
     }
 }

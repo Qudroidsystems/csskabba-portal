@@ -8,6 +8,7 @@ use App\Models\AttendanceHoliday;
 use App\Models\AttendanceSummary;
 use App\Models\AttendanceTermSetting;
 use App\Models\StudentAttendance;
+use App\Models\Studentclass;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,9 +39,14 @@ class AttendanceController extends WebAttendanceController
             ->get(['ct.schoolclassid as class_id', 'ct.termid as term_id', 'ct.sessionid as session_id', 't.term', 's.session',
                    DB::raw("TRIM(CONCAT(COALESCE(c.schoolclass,''), ' ', COALESCE(a.arm,''))) as class_name")]);
 
-        $counts = DB::table('studentclass')->whereIn('schoolclassid', $rows->pluck('class_id')->unique())
-            ->when($sessionId, fn ($q) => $q->where('sessionid', $sessionId))
-            ->groupBy('schoolclassid')->pluck(DB::raw('COUNT(DISTINCT studentId)'), 'schoolclassid');
+        // Pupils in each class for that row's own term (a student has one studentclass
+        // row per term, so counting by session alone included pupils who left or moved).
+        $counts = [];
+        foreach ($rows as $r) {
+            $key = $r->class_id . ':' . $r->term_id . ':' . $r->session_id;
+            $counts[$key] ??= Studentclass::enrolledIn($r->class_id, $r->session_id, $r->term_id)
+                ->distinct()->count('studentclass.studentId');
+        }
 
         return $this->ok($rows->map(fn ($r) => [
             'class_id'   => (int) $r->class_id,
@@ -49,7 +55,7 @@ class AttendanceController extends WebAttendanceController
             'term'       => $r->term,
             'session_id' => (int) $r->session_id,
             'session'    => $r->session,
-            'students'   => (int) ($counts[$r->class_id] ?? 0),
+            'students'   => (int) ($counts[$r->class_id . ':' . $r->term_id . ':' . $r->session_id] ?? 0),
             'is_current_term' => (int) $r->term_id === (int) $this->currentTermId(),
         ])->values());
     }
@@ -76,10 +82,11 @@ class AttendanceController extends WebAttendanceController
         $period = $d['period'] ?? 'morning';
         if ($period === 'afternoon' && !$setting->track_afternoon) $period = 'morning';
 
-        $students = DB::table('studentclass as sc')
-            ->join('studentRegistration as s', 's.id', '=', 'sc.studentId')
+        // Only the pupils in this class for this term (not everyone who was in it
+        // at some point in the session).
+        $students = Studentclass::enrolledIn($classId, $sessionId, $termId)
+            ->join('studentRegistration as s', 's.id', '=', 'studentclass.studentId')
             ->leftJoin('studentpicture as p', 'p.studentid', '=', 's.id')
-            ->where('sc.schoolclassid', $classId)->where('sc.sessionid', $sessionId)
             ->orderBy('s.lastname')->orderBy('s.firstname')
             ->get(['s.id', 's.admissionNo', 's.firstname', 's.lastname', 's.othername', 's.gender', 'p.picture'])
             ->unique('id');

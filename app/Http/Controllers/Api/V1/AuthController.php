@@ -153,6 +153,65 @@ class AuthController extends ApiController
         return $answer;
     }
 
+    /**
+     * Staff (and students): "I forgot my password". Their password can only be
+     * changed by the school, so this tells the people who manage logins
+     * (Update user) through the portal's notifications, with a link to
+     * Staff Logins filtered to that person. Always answers the same way so
+     * it cannot be used to find out which usernames exist.
+     */
+    public function passwordHelp(Request $request)
+    {
+        $data = $request->validate(['login' => 'required|string|max:191']);
+        $answer = $this->ok(null, 'If that account exists, the school has been asked to give you a new password. '
+            . 'They will send it to you; you can then sign in and choose your own.');
+
+        $user = $this->findUser(trim($data['login']));
+        if (!$user || !empty($user->is_disabled)) return $answer;
+        // Parent-only accounts reset themselves with a text code (forgot-password).
+        $roles = $user->getRoleNames()->map(fn ($r) => strtolower($r));
+        if ($roles->isNotEmpty() && $roles->every(fn ($r) => $r === 'parent')) return $answer;
+
+        $key = 'password-help:' . $user->id;
+        if (Cache::has($key)) return $answer;
+        Cache::put($key, 1, now()->addMinutes(30));
+
+        try {
+            if (Schema::hasTable('password_reset_logs')) {
+                DB::table('password_reset_logs')->insert([
+                    'user_id' => $user->id, 'action' => 'requested_from_app', 'password_hash' => null,
+                    'reset_by' => null, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('password_reset_logs insert failed: ' . $e->getMessage());
+        }
+
+        try {
+            $managers = DB::table('model_has_permissions as mp')->join('permissions as p', 'p.id', '=', 'mp.permission_id')
+                ->where('p.name', 'Update user')->pluck('mp.model_id')
+                ->merge(DB::table('model_has_roles as mr')->join('role_has_permissions as rp', 'rp.role_id', '=', 'mr.role_id')
+                    ->join('permissions as p', 'p.id', '=', 'rp.permission_id')->where('p.name', 'Update user')->pluck('mr.model_id'))
+                ->unique()->reject(fn ($id) => (int) $id === (int) $user->id)->values()->all();
+
+            if ($managers) {
+                $who  = $user->name . ($user->username ? ' (' . $user->username . ')' : '');
+                $link = \Illuminate\Support\Facades\Route::has('staff-logins.index')
+                    ? route('staff-logins.index', ['search' => $user->username ?: $user->email])
+                    : null;
+                \App\Services\Messaging\PortalNotifier::toUsers($managers, 'Password help requested',
+                    $who . ' forgot their password and asked for a new one from the app. Give them a new password on Staff Logins.',
+                    $link, 'system', 'password-help:' . $user->id . ':' . now()->format('YmdHi'));
+            } else {
+                Log::warning('Password help requested but nobody holds "Update user"', ['user' => $user->id]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Password help notify failed', ['user' => $user->id, 'error' => $e->getMessage()]);
+        }
+
+        return $answer;
+    }
+
     public function resetPassword(Request $request)
     {
         $data = $request->validate([

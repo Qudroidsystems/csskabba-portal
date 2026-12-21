@@ -488,9 +488,13 @@ class WebsiteAdminController extends Controller
         $data = $request->validate([
             'app_name' => 'nullable|string|max:120', 'app_intro' => 'nullable|string|max:400', 'app_version' => 'nullable|string|max:30',
             'app_play_url' => 'nullable|url|max:300', 'app_ios_url' => 'nullable|url|max:300',
+            'app_windows_url' => 'nullable|url|max:300', 'app_mac_url' => 'nullable|url|max:300',
+            'app_min_version' => ['nullable', 'string', 'max:30', 'regex:/^\d+(\.\d+){0,3}$/'],
+            'app_update_message' => 'nullable|string|max:300',
             'apk' => 'nullable|file|max:204800', 'remove_apk' => 'nullable',
-        ]);
-        $values = collect($data)->only(['app_name', 'app_intro', 'app_version', 'app_play_url', 'app_ios_url'])->map(fn ($v) => (string) $v)->all();
+        ], ['app_min_version.regex' => 'Write the version as numbers and dots, e.g. 1.0.2']);
+        $values = collect($data)->only(['app_name', 'app_intro', 'app_version', 'app_play_url', 'app_ios_url',
+            'app_windows_url', 'app_mac_url', 'app_min_version', 'app_update_message'])->map(fn ($v) => (string) $v)->all();
 
         if ($request->hasFile('apk')) {
             $file = $request->file('apk');

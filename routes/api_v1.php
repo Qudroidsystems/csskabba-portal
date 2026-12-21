@@ -47,6 +47,8 @@ Route::prefix('auth')->name('auth.')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1,api-login')->name('login');
     Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,10,api-forgot')->name('forgot');
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10,api-reset')->name('reset');
+    // Staff / students: ask the school for a new password (notifies whoever manages logins).
+    Route::post('password-help', [AuthController::class, 'passwordHelp'])->middleware('throttle:5,10,api-help')->name('password-help');
 });
 
 // Payment gateway return page (opened inside the app's WebView, no token).

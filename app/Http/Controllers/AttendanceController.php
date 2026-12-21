@@ -150,8 +150,9 @@ public function register(Request $request, int $classId, int $termId, int $sessi
     $isHoliday = $this->isHolidayDate($date, $termId, $sessionId);
 
     // Fetch students
-    $students = Studentclass::where('studentclass.schoolclassid', $classId)
-        ->where('studentclass.sessionid', $sessionId)
+    // Only pupils in this class for this term (one studentclass row per term, so
+    // class + session alone listed pupils twice and kept those who left or moved).
+    $students = Studentclass::enrolledIn($classId, $sessionId, $termId)
         ->join('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
         ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id')
         ->orderBy('studentRegistration.lastname')

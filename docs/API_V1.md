@@ -39,10 +39,11 @@ signed-in requests 120/min per user, checkout 10/min.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/school` | Name, motto, logo, phones, current session/term, all sessions and terms. |
-| POST | `/auth/login` | `login` (e-mail **or** phone — parents use their phone), `password`, optional `device_name`, `platform` (android/ios), `app_version`, `push_token`. Returns `token` and `user`. |
+| GET | `/school` | Name, motto, logo, phones, current session/term, all sessions and terms. `app`: `latest_version`, `min_version`, `update_message`, `android_url`, `ios_url`, `windows_url`, `mac_url` (Website → Mobile app); the app blocks versions older than `min_version`. |
+| POST | `/auth/login` | `login` (e-mail, username **or** phone — parents use their phone), `password`, optional `device_name`, `platform` (android/ios), `app_version`, `push_token`. Returns `token` and `user`. |
 | POST | `/auth/forgot-password` | Parents. `phone`. Texts a 6-digit code (same flow as the web). Always answers the same way. |
 | POST | `/auth/reset-password` | `phone`, `code`, `password`, `password_confirmation`. Returns a new `token` and `user`. |
+| POST | `/auth/password-help` | Staff / students: `login` (username or e-mail). Notifies everyone with **Update user** on the portal that this person needs a new password. Always the same answer. Throttled 5 per 10 min. |
 | GET | `/payments/callback` | Where Paystack/OPay return the payer. Shows a small page; the app closes its WebView when it sees this URL. |
 
 ## Signed in — everyone
