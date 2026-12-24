@@ -118,6 +118,7 @@ Route::get('/', [\App\Http\Controllers\Website\SiteController::class, 'home'])->
 
 // School website pages and the Website admin.
 require __DIR__ . '/website.php';
+require __DIR__ . '/admissions.php';
 
 Auth::routes();
 Route::get('/home', [HomeController::class, 'index'])->name('home');

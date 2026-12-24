@@ -32,6 +32,9 @@
     <link href="{{ asset('theme/layouts/assets/css/custom.min.css') }}" rel="stylesheet">
 
     <!-- layout.js must run AFTER the CSS above -->
+    {{-- portal-theme.js adds attributes to <html> after layout.js has looked at them, so layout.js took every page for
+         changed and loaded it twice (which also swallowed "Saved" messages). Without its old copy it has nothing to compare. --}}
+    <script>try { sessionStorage.removeItem('defaultAttribute'); } catch (e) {}</script>
     <script src="{{ asset('theme/layouts/assets/js/layout.js') }}"></script>
     {{-- Portal themes: appearance (light/dark/auto) + style (default/apple). Must stay in <head>. --}}
     <script src="{{ asset('js/portal-theme.js') }}?v={{ @filemtime(public_path('js/portal-theme.js')) }}"></script>
@@ -1156,6 +1159,16 @@
                         </li>
                     @endif
                     @endcan
+
+                    @canany(['View admissions', 'Manage admissions'])
+                        <li class="nav-item">
+                            <a href="{{ route('admissions.admin.index') }}" class="nav-link {{ request()->routeIs('admissions.admin.*') ? 'active' : '' }}">
+                                <i class="ri-user-add-line"></i> <span>Admissions</span>
+                                @php $admNew = 0; try { $admNew = \App\Models\Admission\AdmissionApplication::whereNull('seen_at')->count(); } catch (\Throwable $e) {} @endphp
+                                @if($admNew)<span class="badge bg-danger ms-1">{{ $admNew }}</span>@endif
+                            </a>
+                        </li>
+                    @endcanany
 
                     @can('Manage website')
                         <li class="nav-item">

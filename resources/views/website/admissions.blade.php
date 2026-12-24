@@ -11,7 +11,7 @@
     <section class="section">
         <div class="container split" style="align-items:start">
             <div class="reveal">
-                <span class="eyebrow">{{ $s('admission_open', '1') === '1' ? 'Admission ongoing' : 'Admissions' }}</span>
+                <span class="eyebrow">{{ (($form ?? null) ? $form['open'] : $s('admission_open', '1') === '1') ? 'Admission ongoing' : 'Admissions' }}</span>
                 <h2>Join us in four simple steps</h2>
                 <ol class="steps" style="padding:0;margin:24px 0">
                     <li><b>Apply</b><br>Fill the online form below, or pick up a form at the school office.</li>
@@ -36,6 +36,10 @@
         </div>
     </section>
 
+    @if($form ?? null)
+        @include('website.partials.admission-form')
+    @else
+    {{-- Shown until online admissions are set up in the portal. --}}
     <section class="section cream" id="apply">
         <div class="container" style="max-width:900px">
             <div class="section-head center reveal">
@@ -70,4 +74,5 @@
             </form>
         </div>
     </section>
+    @endif
 @endsection

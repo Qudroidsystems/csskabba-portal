@@ -1,0 +1,76 @@
+/* Online admissions: the application form and the applicant's page. */
+.star { color: #c0262d; font-weight: 700; }
+.adm-session { white-space: nowrap; color: var(--primary); }
+.adm-form [hidden] { display: none !important; }
+.adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+.adm-q { min-width: 0; }
+.adm-q.full { grid-column: 1 / -1; }
+.adm-q fieldset { border: 0; margin: 0; padding: 0; }
+.adm-q legend { font-family: var(--head); font-weight: 500; color: var(--ink); font-size: .9rem; margin-bottom: 6px; padding: 0; }
+.adm-q.bad input, .adm-q.bad select, .adm-q.bad textarea { border-color: #c0262d; }
+.adm-form .err:empty { display: none; }
+.adm-help { font-size: .85rem; margin-top: 4px; }
+.adm-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.form .adm-options label { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 11px 16px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.form .adm-options input, .form .adm-declare input { width: 18px; height: 18px; flex: none; accent-color: var(--primary); }
+.form .adm-options label:has(:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, #fff); }
+.form .adm-options label:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 12%, transparent); }
+.form .adm-declare { display: flex; gap: 10px; align-items: flex-start; font-family: var(--text); font-size: 1rem; }
+.form .adm-declare input { margin-top: 5px; }
+.adm-file { padding: 10px 12px !important; }
+.adm-preview { max-width: 120px; max-height: 150px; border-radius: 10px; margin-top: 10px; }
+.adm-alert { background: #fdecec; color: #8f1d1d; border-radius: 12px; padding: 12px 16px; }
+.adm-alert.info { background: var(--soft); color: var(--ink); }
+.adm-steps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; gap: 8px; }
+.adm-steps li { flex: 1; font-family: var(--head); font-size: .82rem; line-height: 1.3; color: var(--body); border-top: 4px solid var(--line); padding-top: 10px; }
+.adm-steps li span { display: none; }
+.adm-steps li.done { border-color: color-mix(in srgb, var(--primary) 45%, #fff); }
+.adm-steps li.on { border-color: var(--primary); color: var(--ink); font-weight: 600; }
+.adm-step h3 { margin-bottom: 4px; outline: 0; }
+.adm-step .muted { color: var(--body); }
+.adm-nav { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; }
+.adm-nav [data-back] { margin-right: auto; }
+.btn:disabled { opacity: .6; cursor: progress; transform: none; }
+
+.adm-page .panel { margin-top: 24px; }
+.adm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.adm-head h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); margin-bottom: 6px; overflow-wrap: anywhere; }
+.adm-head p { margin: 0; }
+.adm-now { background: color-mix(in srgb, var(--secondary) 6%, #fff); }
+.adm-now.good { background: color-mix(in srgb, var(--accent) 12%, #fff); }
+.adm-now.warn { background: #fff6e0; }
+.adm-now.off { background: var(--soft); }
+.adm-status { display: block; font-family: var(--head); font-size: 1.5rem; color: var(--ink); line-height: 1.3; margin-bottom: 6px; }
+.adm-now blockquote { margin: 0 0 1.1em; padding: 14px 18px; background: #fff; border-radius: 12px; color: var(--ink); overflow-wrap: anywhere; }
+.adm-facts, .adm-answers { margin: 0 0 1.1em; }
+.adm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.adm-facts dt, .adm-answers dt { font-size: .85rem; }
+.adm-facts dd, .adm-answers dd { margin: 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.adm-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.adm-page h4 { margin: 20px 0 10px; }
+.adm-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.adm-actions summary { list-style: none; }
+.adm-actions summary::-webkit-details-marker { display: none; }
+.adm-confirm { margin-top: 12px; max-width: 320px; }
+.adm-history { list-style: none; margin: 0; padding: 0; }
+.adm-history li { position: relative; padding: 0 0 18px 26px; }
+.adm-history li::before { content: ""; position: absolute; left: 0; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+.adm-history li:first-child::before { background: var(--primary); }
+.adm-history li:not(:last-child)::after { content: ""; position: absolute; left: 5px; top: 22px; bottom: -6px; width: 1px; background: var(--line); }
+.adm-history b { color: var(--ink); }
+.adm-history time { display: block; font-size: .85rem; }
+.adm-withdraw { margin-top: 28px; }
+.adm-withdraw summary { cursor: pointer; text-decoration: underline; }
+.adm-withdraw form { margin-top: 12px; }
+
+@media (max-width: 640px) {
+  .adm-grid, .adm-answers { grid-template-columns: 1fr; }
+  .adm-steps li { font-size: 0; padding-top: 0; }
+  .adm-steps li.on { font-size: .9rem; padding-top: 10px; flex: 2.5; }
+  .adm-nav .btn { flex: 1; padding: 14px 16px; }
+}
+@media print {
+  .topbar, .header, .footer, .no-print, .float-wa, .to-top, .toast, .adm-history time { display: none !important; }
+  .adm-page { padding: 0 !important; }
+  .adm-page .panel { box-shadow: none; border: 1px solid #ccc; border-radius: 0; padding: 14px; margin-top: 12px; break-inside: avoid; }
+}

@@ -48,6 +48,7 @@ Route::get('school', [SchoolController::class, 'show'])->name('school');
 Route::middleware(['api.website', 'throttle:120,1'])->prefix('website')->name('website.')->group(function () {
     Route::get('feed', [WebsiteFeedController::class, 'feed'])->name('feed');
     Route::get('staff', [WebsiteFeedController::class, 'staff'])->name('staff');
+    require __DIR__ . '/admissions_api.php';
 });
 
 Route::prefix('auth')->name('auth.')->group(function () {

@@ -102,10 +102,13 @@ class SiteController extends Controller
 
     public function admissions()
     {
+        // Without the admissions module (or while the portal can't be reached) the page shows a short enquiry form.
+        try { $form = app(\App\Services\Admission\AdmissionGateway::class)->form(); } catch (\Throwable $e) { report($e); $form = null; }
         return view('website.admissions', [
             'pages' => WebsitePage::where('menu', 'admissions')->where('published', true)->orderBy('sort')->get(),
             'faqs' => WebsiteItem::where('kind', 'faq')->where('published', true)->orderBy('sort')->get(),
             'classes' => W::academics()['levels'],
+            'form' => $form,
         ]);
     }
 
