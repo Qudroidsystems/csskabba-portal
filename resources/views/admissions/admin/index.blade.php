@@ -15,15 +15,20 @@
         @endforeach
     </div>
 
-    <x-cb.card title="Applications" icon="ri-inbox-line" :count="$rows->total()" :flush="true">
-        <x-slot:tools><a class="btn btn-sm btn-outline-success" href="{{ route('admissions.admin.export', request()->query()) }}"><i class="ri-file-excel-2-line me-1"></i>Export to Excel (CSV)</a></x-slot:tools>
-        <form method="GET" class="p-3 border-bottom"><div class="row g-2">
-            <div class="col-md-4"><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Name, number, e-mail or phone" aria-label="Search"></div>
-            <div class="col-6 col-md-2"><select class="form-select" name="status" aria-label="Stage"><option value="">All stages</option>@foreach($S as $k => $x)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $x[0] }} ({{ $counts[$k] ?? 0 }})</option>@endforeach</select></div>
-            <div class="col-6 col-md-2"><select class="form-select" name="class" aria-label="Class"><option value="">All classes</option>@foreach($classes as $c)<option @selected(request('class') === $c)>{{ $c }}</option>@endforeach</select></div>
-            <div class="col-6 col-md-2"><select class="form-select" name="session" aria-label="Session"><option value="">All sessions</option>@foreach($sessions as $id => $n)<option value="{{ $id }}" @selected((string) request('session') === (string) $id)>{{ $n }}</option>@endforeach</select></div>
-            <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1">Filter</button>@if(request()->query())<a class="btn btn-light" href="{{ route('admissions.admin.index') }}" title="Clear filters" aria-label="Clear filters"><i class="ri-close-line"></i></a>@endif</div>
-        </div></form>
+    <x-cb.card title="Applications" icon="ri-inbox-line" :flush="true">
+        <x-slot:tools><span class="text-muted small" data-lf-region="count">{{ $rows->total() }} {{ Str::plural('application', $rows->total()) }}</span><a class="btn btn-sm btn-outline-success" data-lf-region="export" href="{{ route('admissions.admin.export', request()->query()) }}"><i class="ri-file-excel-2-line me-1"></i>Export to Excel (CSV)</a></x-slot:tools>
+        <div class="p-3 pb-0">@include('partials.list-filters', [
+            'table' => 'applications',
+            'placeholder' => 'Name, number, class, e-mail or phone…',
+            'form' => ['action' => route('admissions.admin.index')],
+            'filters' => [
+                ['key' => 'status', 'label' => 'Stage', 'all' => 'All stages', 'options' => collect($S)->map(fn ($x, $k) => $x[0] . ' (' . ($counts[$k] ?? 0) . ')')->all(), 'selected' => request('status')],
+                ['key' => 'class', 'label' => 'Class', 'all' => 'All classes', 'options' => $classes->combine($classes)->all(), 'selected' => request('class')],
+                ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $sessions->all(), 'selected' => request('session')],
+                ['key' => 'payment', 'label' => 'Form fee', 'all' => 'Any', 'options' => ['paid' => 'Paid', 'submitted' => 'To confirm', 'unpaid' => 'Not paid', 'none' => 'No fee'], 'selected' => request('payment')],
+            ],
+        ])</div>
+        <div data-lf-region="rows">
         <div class="table-responsive"><table class="table align-middle mb-0">
             <thead><tr>@if($manage)<th style="width:40px"><input type="checkbox" class="form-check-input" id="all" aria-label="Select all"></th>@endif<th>Applicant</th><th>Class</th><th>Stage</th><th>Contact</th><th>Fee</th><th>Sent</th><th></th></tr></thead>
             <tbody>
@@ -44,6 +49,7 @@
             </tbody>
         </table></div>
         @if($rows->hasPages())<div class="p-3">{{ $rows->links() }}</div>@endif
+        </div>
     </x-cb.card>
 
     @if($manage)
@@ -57,15 +63,20 @@
         </form></div></div>
         <script>
         (() => {
-            const picks = [...document.querySelectorAll('.pick:not(:disabled)')], bar = document.getElementById('bulkbar');
+            const bar = document.getElementById('bulkbar');
+            const picks = () => [...document.querySelectorAll('.pick:not(:disabled)')];
             const sync = () => {
-                const on = picks.filter(p => p.checked);
+                const on = picks().filter(p => p.checked);
                 bar.hidden = !on.length; bar.classList.toggle('d-flex', !!on.length);
                 document.getElementById('n').textContent = on.length;
                 document.getElementById('ids').replaceChildren(...on.map(p => Object.assign(document.createElement('input'), { type: 'hidden', name: 'ids[]', value: p.value })));
             };
-            picks.forEach(p => p.addEventListener('change', sync));
-            document.getElementById('all').addEventListener('change', e => { picks.forEach(p => { p.checked = e.target.checked; }); sync(); });
+            // The rows are replaced when the search changes, so listen on the page.
+            document.addEventListener('change', e => {
+                if (e.target.id === 'all') picks().forEach(p => { p.checked = e.target.checked; });
+                if (e.target.matches('#all, .pick')) sync();
+            });
+            $(document).on('listfilter:loaded', sync);
             sync();
         })();
         </script>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\Admission\AdmissionApplication;
 use App\Models\Student;
 use App\Models\User;
 use App\Models\Staff;
@@ -22,8 +23,9 @@ use App\Models\PayrollPeriod;
 use App\Models\Discount;
 use App\Models\Scholarship;
 use App\Models\SiblingGroup;
-use App\Models\SchoolBill;
+use App\Models\SchoolBillModel;
 use App\Models\SchoolInformation;
+use App\Support\ListFilter;
 
 class SearchController extends Controller
 {
@@ -49,6 +51,7 @@ class SearchController extends Controller
                       ->orWhere('lastname', 'like', "%{$query}%")
                       ->orWhere('admissionNo', 'like', "%{$query}%")
                       ->orWhere(DB::raw("CONCAT(firstname, ' ', lastname)"), 'like', "%{$query}%")
+                      ->orWhere(fn ($w) => ListFilter::search($w, $query, ["CONCAT_WS(' ', firstname, lastname, othername)"]))
                       ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($query));
                 })
                 ->limit(8)
@@ -72,11 +75,34 @@ class SearchController extends Controller
         }
 
         // ============================================================
+        // ADMISSION APPLICATIONS
+        // ============================================================
+        if (auth()->user()->canAny(['View admissions', 'Manage admissions'])) {
+            AdmissionApplication::matching($query)
+                ->latest('id')
+                ->limit(6)
+                ->get()
+                ->each(function ($application) use (&$results) {
+                    $class = $application->offered_class ?: $application->class_sought;
+                    $results[] = [
+                        'title'     => $application->displayName(),
+                        'subtitle'  => 'Admission · ' . $application->number . ($class ? ' · ' . $class : '') . ' · ' . $application->label(),
+                        'url'       => route('admissions.admin.show', $application->id),
+                        'icon'      => 'mdi-account-plus',
+                        'category'  => 'Admissions',
+                        'model_type'=> 'admission_application',
+                        'model_id'  => $application->id,
+                    ];
+                });
+        }
+
+        // ============================================================
         // USERS / STAFF
         // ============================================================
         if (auth()->user()->can('View user')) {
             User::where(function($q) use ($query) {
                     $q->where('name', 'like', "%{$query}%")
+                      ->orWhere(fn ($w) => ListFilter::search($w, $query, ['name']))
                       ->orWhere('email', 'like', "%{$query}%");
                 })
                 ->limit(6)
@@ -99,14 +125,20 @@ class SearchController extends Controller
         // CLASSES
         // ============================================================
         if (auth()->user()->can('View school-class')) {
-            Schoolclass::where('class_name', 'like', "%{$query}%")
+            ListFilter::search(
+                    Schoolclass::leftJoin('schoolarm', 'schoolarm.id', '=', 'schoolclass.arm'),
+                    $query, [ListFilter::CLASS_LABEL]
+                )
+                ->orderBy('schoolclass.schoolclass')
+                ->orderBy('schoolarm.arm')
                 ->limit(5)
-                ->get()
+                ->get(['schoolclass.id', 'schoolclass.schoolclass', 'schoolarm.arm as arm_name'])
                 ->each(function ($class) use (&$results) {
+                    $name = trim($class->schoolclass . ' ' . $class->arm_name);
                     $results[] = [
-                        'title'     => $class->class_name,
-                        'subtitle'  => 'Class · ' . ($class->classcategory?->category ?? 'N/A'),
-                        'url'       => route('schoolclass.index') . '?search=' . urlencode($class->class_name),
+                        'title'     => $name,
+                        'subtitle'  => 'Class',
+                        'url'       => route('schoolclass.index') . '?search=' . urlencode($name),
                         'icon'      => 'mdi-google-classroom',
                         'category'  => 'Classes',
                         'model_type'=> 'class',
@@ -119,15 +151,15 @@ class SearchController extends Controller
         // SUBJECTS
         // ============================================================
         if (auth()->user()->can('View subjects')) {
-            Subject::where('subject_name', 'like', "%{$query}%")
+            Subject::where('subject', 'like', "%{$query}%")
                 ->orWhere('subject_code', 'like', "%{$query}%")
                 ->limit(5)
                 ->get()
                 ->each(function ($subject) use (&$results) {
                     $results[] = [
-                        'title'     => $subject->subject_name,
+                        'title'     => $subject->subject,
                         'subtitle'  => 'Subject · ' . ($subject->subject_code ?? 'No Code'),
-                        'url'       => route('subject.index') . '?search=' . urlencode($subject->subject_name),
+                        'url'       => route('subject.index') . '?search=' . urlencode($subject->subject),
                         'icon'      => 'mdi-book-open-variant',
                         'category'  => 'Subjects',
                         'model_type'=> 'subject',
@@ -146,8 +178,8 @@ class SearchController extends Controller
                 ->each(function ($exam) use (&$results) {
                     $results[] = [
                         'title'     => $exam->title,
-                        'subtitle'  => 'Exam · ' . ($exam->subject?->subject_name ?? 'N/A'),
-                        'url'       => route('exams.show', $exam->id),
+                        'subtitle'  => 'Exam · ' . ($exam->subject?->subject ?? 'N/A'),
+                        'url'       => route('exams.index') . '?search=' . urlencode($exam->title),
                         'icon'      => 'mdi-clipboard-text',
                         'category'  => 'Exams',
                         'model_type'=> 'exam',
@@ -224,7 +256,7 @@ class SearchController extends Controller
                     $results[] = [
                         'title'     => $room->room_name,
                         'subtitle'  => 'Room · ' . ($room->room_code ?? 'No Code') . ' · Capacity: ' . ($room->capacity ?? 'N/A'),
-                        'url'       => route('rooms.show', $room->id),
+                        'url'       => route('rooms.index') . '?search=' . urlencode($room->room_name),
                         'icon'      => 'mdi-door',
                         'category'  => 'Rooms',
                         'model_type'=> 'room',
@@ -237,14 +269,14 @@ class SearchController extends Controller
         // BILLS / FEES
         // ============================================================
         if (auth()->user()->can('View school-bills')) {
-            SchoolBill::where('bill_name', 'like', "%{$query}%")
+            SchoolBillModel::where('title', 'like', "%{$query}%")
                 ->limit(4)
                 ->get()
                 ->each(function ($bill) use (&$results) {
                     $results[] = [
-                        'title'     => $bill->bill_name,
-                        'subtitle'  => 'Fee/Bill · Amount: ' . number_format($bill->amount, 2),
-                        'url'       => route('schoolbill.show', $bill->id),
+                        'title'     => $bill->title,
+                        'subtitle'  => 'Fee/Bill · Amount: ' . number_format((float) $bill->bill_amount, 2),
+                        'url'       => route('schoolbill.index') . '?search=' . urlencode($bill->title),
                         'icon'      => 'mdi-receipt',
                         'category'  => 'Fees & Bills',
                         'model_type'=> 'bill',
@@ -300,14 +332,17 @@ class SearchController extends Controller
         // SIBLING GROUPS
         // ============================================================
         if (auth()->user()->can('View sibling groups')) {
-            SiblingGroup::where('group_name', 'like', "%{$query}%")
+            SiblingGroup::where(function ($q) use ($query) {
+                    $q->where('family_name', 'like', "%{$query}%")
+                      ->orWhere('group_no', 'like', "%{$query}%");
+                })
                 ->limit(3)
                 ->get()
                 ->each(function ($group) use (&$results) {
                     $results[] = [
-                        'title'     => $group->group_name,
+                        'title'     => $group->family_name ?: $group->group_no,
                         'subtitle'  => 'Sibling Group · ' . $group->students()->count() . ' students',
-                        'url'       => route('sibling.show', $group->id),
+                        'url'       => route('sibling.index') . '?search=' . urlencode($group->group_no),
                         'icon'      => 'mdi-account-multiple',
                         'category'  => 'Sibling Groups',
                         'model_type'=> 'sibling_group',
@@ -321,14 +356,14 @@ class SearchController extends Controller
         // ============================================================
         if (auth()->user()->can('View timetable') && auth()->user()->isStaff()) {
             TimetableSlot::whereHas('subject', function($q) use ($query) {
-                    $q->where('subject_name', 'like', "%{$query}%");
+                    $q->where('subject', 'like', "%{$query}%");
                 })
                 ->where('teacher_id', auth()->id())
                 ->limit(3)
                 ->get()
                 ->each(function ($slot) use (&$results) {
                     $results[] = [
-                        'title'     => $slot->subject?->subject_name ?? 'Unknown Subject',
+                        'title'     => $slot->subject?->subject ?? 'Unknown Subject',
                         'subtitle'  => 'Timetable · ' . ucfirst($slot->day) . ' Period ' . ($slot->period?->period_number ?? 'N/A'),
                         'url'       => route('timetable.teacher'),
                         'icon'      => 'mdi-table-clock',
@@ -362,7 +397,7 @@ class SearchController extends Controller
         // ============================================================
         // ACTIVE TERM & SESSION (always useful)
         // ============================================================
-        $activeTerm = Schoolterm::where('status', true)->first();
+        $activeTerm = Schoolterm::where('status', 'Current')->first();
         $activeSession = Schoolsession::where('status', 'Current')->first();
 
         if ($activeTerm && stripos($activeTerm->term, $query) !== false) {
@@ -394,7 +429,7 @@ class SearchController extends Controller
         // ============================================================
         $staticPages = $this->getStaticPages();
         foreach ($staticPages as $page) {
-            if (!empty($page['permission']) && !auth()->user()->can($page['permission'])) {
+            if (!empty($page['permission']) && !auth()->user()->canAny((array) $page['permission'])) {
                 continue;
             }
             if (stripos($page['title'], $query) !== false
@@ -440,6 +475,9 @@ class SearchController extends Controller
             ['title' => 'Batch Student Registration', 'url' => route('studentbatchindex'), 'icon' => 'mdi-account-multiple-plus', 'category' => 'Students'],
             ['title' => 'ID Card Generator', 'url' => route('student-id-cards.index'), 'icon' => 'mdi-card-account-details', 'category' => 'Students'],
             ['title' => 'Student Promotions', 'url' => route('promotions.index'), 'icon' => 'mdi-arrow-up-circle', 'category' => 'Students'],
+
+            // Admissions
+            ['title' => 'Admissions', 'url' => route('admissions.admin.index'), 'icon' => 'mdi-account-plus', 'category' => 'Admissions', 'permission' => ['View admissions', 'Manage admissions'], 'keywords' => 'admission application applicant apply enrol enroll intake new student'],
 
             // My Account
             ['title' => 'My Profile', 'url' => route('users.overview', auth()->id()), 'icon' => 'mdi-account-circle', 'category' => 'My Account'],
@@ -495,7 +533,6 @@ class SearchController extends Controller
             // Finance
             ['title' => 'Student Bill', 'url' => route('schoolpayment.index'), 'icon' => 'mdi-receipt', 'category' => 'Finance'],
             ['title' => 'Payment Portal', 'url' => route('payment.index'), 'icon' => 'mdi-wallet', 'category' => 'Finance'],
-            ['title' => 'Payment Analysis', 'url' => route('analysis.index'), 'icon' => 'mdi-chart-bar', 'category' => 'Finance'],
             ['title' => 'All Scholarships', 'url' => route('admin.scholarship.index'), 'icon' => 'mdi-medal', 'category' => 'Finance'],
             ['title' => 'All Discounts', 'url' => route('admin.discount.index'), 'icon' => 'mdi-tag-multiple', 'category' => 'Finance'],
             ['title' => 'Sibling Family Groups', 'url' => route('sibling.index'), 'icon' => 'mdi-account-multiple', 'category' => 'Finance'],
@@ -518,6 +555,7 @@ class SearchController extends Controller
             ['title' => 'Generate Transcript', 'url' => route('transcript.index'), 'icon' => 'mdi-file-account', 'category' => 'Transcripts'],
 
             // Admin Tools
+            ['title' => 'Shared Score Entry', 'url' => route('score-delegations.index'), 'icon' => 'mdi-account-switch', 'category' => 'Records & Results', 'permission' => ['View score-delegations', 'Approve score-delegations', 'Create score-delegations', 'Delete score-delegations'], 'keywords' => 'score entry sharing share scores delegate delegation permission teacher'],
             ['title' => 'Admin Score Entry', 'url' => route('admin.score-entry.index'), 'icon' => 'mdi-clipboard-edit', 'category' => 'Admin Tools'],
             ['title' => 'Score Entry Lock Management', 'url' => route('admin.score-entry.lock-management'), 'icon' => 'mdi-lock', 'category' => 'Admin Tools'],
             ['title' => 'Student Result Manager', 'url' => route('admin.score-entry.student-result-manager'), 'icon' => 'mdi-chart-line', 'category' => 'Admin Tools'],

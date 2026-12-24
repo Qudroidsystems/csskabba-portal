@@ -4,6 +4,7 @@ namespace App\Models\Admission;
 
 use App\Models\Schoolsession;
 use App\Models\Student;
+use App\Support\ListFilter;
 use Illuminate\Database\Eloquent\Model;
 
 /** An application for admission. */
@@ -39,6 +40,15 @@ class AdmissionApplication extends Model
         'answers' => 'array', 'requested' => 'array', 'exam_date' => 'date', 'offer_deadline' => 'date',
         'decided_at' => 'datetime', 'seen_at' => 'datetime', 'fee_amount' => 'float', 'exam_score' => 'float',
     ];
+
+    /** Every word must match, in any order: "doe john jss1" finds John Doe for JSS1. */
+    public function scopeMatching($query, ?string $words)
+    {
+        return ListFilter::search($query, (string) $words, [
+            'admission_applications.name', 'admission_applications.number', 'admission_applications.email',
+            'admission_applications.phone', 'admission_applications.class_sought', 'admission_applications.offered_class',
+        ]);
+    }
 
     public function files()
     {

@@ -2298,12 +2298,13 @@
         {title:'Staff Attendance',                      url:'{{ route("staff-attendance.index") }}',                        icon:'mdi-account-clock',            category:'Attendance Admin',    keywords:['staff','attendance','clock','in','out','time']},
 
         /* ── Records & Results ── */
-        {title:'Terminal Records',                      url:'{{ route("myresultroom.index") }}',                             icon:'mdi-file-chart',              category:'Records & Results',   keywords:['result','terminal','record','scores']},
+        {title:'Terminal Records',                      url:'{{ route("myresultroom.index") }}',                             icon:'mdi-file-chart',              category:'Records & Results',   keywords:['result','terminal','record','scores','score entry','share','sharing','another teacher']},
         {title:'Terminal Result Reports',               url:'{{ route("studentreports.index") }}',                           icon:'mdi-file-document',           category:'Records & Results',   keywords:['report','result','terminal','card']},
         {title:'Terminal Result Broadsheet',            url:'{{ route("broadsheet.index") }}',                               icon:'mdi-table-large',             category:'Records & Results',   keywords:['broadsheet','class','result','terminal']},
         {title:'Broadsheet Web View',                   url:'{{ route("broadsheet.web-view") }}',                            icon:'mdi-table-eye',               category:'Records & Results',   keywords:['broadsheet','view','class','result','web']},
         {title:'Mock Result Reports',                   url:'{{ route("studentmockreports.index") }}',                       icon:'mdi-file-document-outline',   category:'Records & Results',   keywords:['mock','result','report']},
         {title:'Admin Score Entry',                     url:'{{ route("admin.score-entry.index") }}',                        icon:'mdi-clipboard-edit',          category:'Records & Results',   keywords:['score','entry','admin','marks','results']},
+        @canany(['View score-delegations', 'Approve score-delegations', 'Create score-delegations', 'Delete score-delegations']){title:'Shared Score Entry', url:'{{ route("score-delegations.index") }}', icon:'mdi-account-switch', category:'Records & Results', keywords:['score','scores','entry','sharing','share','shared','delegate','delegation','permission','approve','request','teacher','another teacher','part time']},@endcanany
         @can('View teacher-performance')
         {title:'Teacher Performance',                   url:'{{ route("teacher-performance.index") }}',                      icon:'mdi-medal-outline',           category:'Staff',               keywords:['teacher','performance','appraisal','punctuality','observation','scorecard']},
         @endcan
@@ -2426,6 +2427,12 @@
         {title:'Mock Subject Vettings',                 url:'{{ route("mocksubjectvetting.index") }}',                       icon:'mdi-check-decagram',          category:'Vettings',            keywords:['mock','vet','verify','subject','approve']},
         {title:'Principal\'s Comments (Admin)',         url:'{{ route("principalscomment.index") }}',                        icon:'mdi-comment-text-multiple',   category:'Vettings',            keywords:['principal','comment','remark','assign','staff']},
 
+        /* ── Admissions ── */
+        @canany(['View admissions', 'Manage admissions']){title:'Admissions', url:'{{ route("admissions.admin.index") }}', icon:'mdi-account-plus', category:'Admissions', keywords:['admission','application','applicant','apply','enrol','enroll','intake','new student','offer','entrance','assessment']},@endcanany
+        @can('Manage admissions'){title:'Admission Application Form', url:'{{ route("admissions.admin.form") }}', icon:'mdi-form-select', category:'Admissions', keywords:['admission','form','questions','fields','apply','website']},@endcan
+        @can('Manage admissions'){title:'Admission E-mails', url:'{{ route("admissions.admin.emails") }}', icon:'mdi-email-edit', category:'Admissions', keywords:['admission','email','mail','letter','template','message']},@endcan
+        @can('Manage admissions'){title:'Admission Settings', url:'{{ route("admissions.admin.settings") }}', icon:'mdi-cog', category:'Admissions', keywords:['admission','settings','open','close','fee','deadline']},@endcan
+
         /* ── School Bills ── */
         {title:'School Bills',                          url:'{{ route("schoolbill.index") }}',                               icon:'mdi-file-document-outline',   category:'School Bills',        keywords:['bill','fee','levy','school','charge']},
         {title:'Apply Bills to Term/Session',           url:'{{ route("schoolbilltermsession.index") }}',                    icon:'mdi-file-check',              category:'School Bills',        keywords:['apply','bill','term','session','assign']},
@@ -2438,7 +2445,7 @@
         'Promotions':'#2a9d8f','Finance':'#10b981','Payroll':'#e76f51','Staff Payments':'#e76f51',
         'Exams & CBT':'#f4a261','Timetable':'#4f8ef7','Attendance':'#e9c46a','Attendance Admin':'#e76f51',
         'Accounting':'#10b981','Transcripts':'#457b9d','Admin Tools':'#ef4444','Parents':'#6c757d',
-        'Student Portal':'#20c997','Subject Registration':'#a8dadc','Vettings':'#e63946','School Bills':'#457b9d'
+        'Student Portal':'#20c997','Subject Registration':'#a8dadc','Vettings':'#e63946','School Bills':'#457b9d','Admissions':'#0a9396'
     };
 
     /* ── popular / suggestion chips ── */
@@ -2446,6 +2453,7 @@
         {label:'Students',   q:'students'},
         {label:'Payments',   q:'payment'},
         {label:'Results',    q:'results'},
+        @canany(['View admissions', 'Manage admissions']){label:'Admissions', q:'admission'},@endcanany
         {label:'Exams',      q:'exam'},
         {label:'Timetable',  q:'timetable'},
         {label:'Attendance', q:'attendance'},

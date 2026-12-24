@@ -37,7 +37,7 @@
 
     <div class="card">
         <div class="card-header">
-            <ul class="nav nav-pills mb-3">
+            <ul class="nav nav-pills mb-3" data-lf-region="tabs">
                 @foreach($tabs as $key => $label)
                     <li class="nav-item">
                         <a class="nav-link {{ $tab === $key ? 'active' : '' }}" href="{{ route('score-delegations.index', ['tab' => $key] + $filters) }}">
@@ -46,31 +46,18 @@
                     </li>
                 @endforeach
             </ul>
-            <form method="GET" action="{{ route('score-delegations.index') }}" class="row g-2">
-                <input type="hidden" name="tab" value="{{ $tab }}">
-                <div class="col-12 col-md-5">
-                    <input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Teacher, staff member, subject or class…" aria-label="Search">
-                </div>
-                <div class="col-6 col-md-3">
-                    <select name="session" class="form-select" aria-label="Session" onchange="this.form.submit()">
-                        <option value="">All sessions</option>
-                        @foreach($sessions as $s)
-                            <option value="{{ $s->id }}" @selected(request('session') == $s->id)>{{ $s->session }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <select name="term" class="form-select" aria-label="Term" onchange="this.form.submit()">
-                        <option value="">All terms</option>
-                        @foreach($terms as $t)
-                            <option value="{{ $t->id }}" @selected(request('term') == $t->id)>{{ $t->term }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-12 col-md-2"><button class="btn btn-light w-100">Search</button></div>
-            </form>
+            @include('partials.list-filters', [
+                'table' => 'sharedScoreEntry',
+                'placeholder' => 'Teacher, staff member, subject, class…',
+                'form' => ['action' => route('score-delegations.index'), 'hidden' => ['tab' => $tab]],
+                'filters' => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $sessions->pluck('session', 'id')->all(), 'selected' => request('session')],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $terms->pluck('term', 'id')->all(), 'selected' => request('term')],
+                ],
+            ])
         </div>
 
+        <div data-lf-region="rows">
         <div class="card-body p-0">
             @if($tab === 'waiting' && $canApprove && $rows->isNotEmpty())
                 <form method="POST" id="decideForm" action="{{ route('score-delegations.approve') }}" class="d-flex flex-wrap gap-2 align-items-center p-3 border-bottom">
@@ -141,6 +128,7 @@
             </div>
         </div>
         @if($rows->hasPages())<div class="card-footer">{{ $rows->links() }}</div>@endif
+        </div>
     </div>
 
 </div>
@@ -223,11 +211,11 @@
 <script>
 $(document).ready(function () {
     // ── Approve and decline ──
-    $('#tickAll').on('change', function () { $('.tick').prop('checked', this.checked); });
-    $('#decideForm').on('submit', function (e) {
+    $(document).on('change', '#tickAll', function () { $('.tick').prop('checked', this.checked); });
+    $(document).on('submit', '#decideForm', function (e) {
         if (!$('.tick:checked').length) { e.preventDefault(); alertTick(); }
     });
-    $('#declineOpen').on('click', function () {
+    $(document).on('click', '#declineOpen', function () {
         const $ticked = $('.tick:checked');
         if (!$ticked.length) return alertTick();
         $('#declineIds').empty();

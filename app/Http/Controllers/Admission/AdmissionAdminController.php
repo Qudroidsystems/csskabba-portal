@@ -45,10 +45,7 @@ class AdmissionAdminController extends Controller
             ->when($request->filled('class'), fn ($q) => $q->where('class_sought', $request->get('class')))
             ->when($request->filled('session'), fn ($q) => $q->where('session_id', $request->get('session')))
             ->when($request->filled('payment'), fn ($q) => $q->where('payment_status', $request->get('payment')))
-            ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%' . addcslashes(trim($request->get('q')), '%_\\') . '%';
-                $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('number', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like));
-            });
+            ->matching(is_scalar($request->get('q')) ? (string) $request->get('q') : '');
     }
 
     public function index(Request $request)
