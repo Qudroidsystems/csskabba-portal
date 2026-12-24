@@ -136,6 +136,17 @@ class WebsiteContent
         ];
     }
 
+    /** Phone numbers from a JSON array (how School information stores them), an array, or "a, b / c". */
+    public static function phones($value): array
+    {
+        if (is_string($value)) {
+            $t = trim($value);
+            $decoded = str_starts_with($t, '[') ? json_decode($t, true) : null;
+            $value = is_array($decoded) ? $decoded : preg_split('/[,;\/\n]+/', $t);
+        }
+        return collect((array) $value)->map(fn ($p) => trim((string) $p, " \t\n\r\0\x0B\"'[]"))->filter()->values()->all();
+    }
+
     /** A stored file path (relative to the public disk, or a full URL) as a URL. */
     public static function fileUrl(?string $path): ?string
     {

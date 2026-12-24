@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'force.password' => \App\Http\Middleware\ForcePasswordChange::class,
             'maintenance.mode' => \App\Http\Middleware\MaintenanceMode::class,
             'remote.portal' => \App\Http\Middleware\VerifyRemotePortal::class,
+            // School website feed (shared key)
+            'api.website' => \App\Http\Middleware\VerifyWebsiteKey::class,
             // Mobile app API (routes/api_v1.php)
             'api.active' => \App\Http\Middleware\EnsureApiUserActive::class,
             'api.feature' => \App\Http\Middleware\ApiFeatureEnabled::class,
