@@ -520,7 +520,7 @@
                 </div>
                 <div class="modal-footer border-0 pt-0 px-4 pb-4">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="add-btn" disabled>
+                    <button type="submit" class="btn btn-primary" id="add-btn">
                         <i class="ri-save-line me-1"></i><span class="btn-text">Add Subject</span>
                     </button>
                 </div>
@@ -867,7 +867,8 @@ $(document).ready(function () {
         $('#add-ready-count').text(ready);
         $('#add-assign-note').text(assigned > 0 ? ' · ' + assigned + ' with a teacher' : '');
         $('#assign-panel').toggleClass('d-none', !anyTeacher);
-        $('#add-btn').prop('disabled', ready === 0);
+        // The button stays clickable: the submit handler checks every row and says
+        // what is missing. It is only disabled (by btnLoad) while saving.
         if (!$('#add-btn').hasClass('btn-loading')) {
             var label = ready > 1 ? 'Add ' + ready + ' Subjects' : 'Add Subject';
             if (assigned > 0) label += ' & Assign';
