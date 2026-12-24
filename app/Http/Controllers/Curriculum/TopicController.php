@@ -124,6 +124,7 @@ class TopicController extends Controller
                 ->join('schoolclass as sc', 'sc.id', '=', 'sjc.schoolclassid')
                 ->leftJoin('schoolarm as arm', 'arm.id', '=', 'sc.arm')
                 ->where('sjc.subjectid', $request->subject)
+                ->whereNotIn('sjc.subjectteacherid', DB::table('subjectteacher')->select('id')->where('staffid', '0')) // not hybrid subjects
                 ->where('sc.schoolclass', $request->class_level)
                 ->when($request->filled('term'), fn ($q) => $q->where('sjc.termid', $request->term))
                 ->selectRaw("sjc.id as subjectclass_id, TRIM(CONCAT(sc.schoolclass,' ',COALESCE(arm.arm,''))) as arm_name")

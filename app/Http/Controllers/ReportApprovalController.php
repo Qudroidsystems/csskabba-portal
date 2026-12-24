@@ -60,6 +60,7 @@ class ReportApprovalController extends Controller
         $students = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')
             ->join('studentRegistration as s', 's.id', '=', 'br.student_id')
             ->where('br.schoolclass_id', $approval->schoolclass_id)->where('br.session_id', $approval->session_id)->where('b.term_id', $approval->term_id)
+            ->withoutHybridSources('b', 'br')
             ->groupBy('s.id', 's.firstname', 's.lastname', 's.admissionNo')
             ->orderBy('s.lastname')->orderBy('s.firstname')
             ->get(['s.id', 's.firstname', 's.lastname', 's.admissionNo',

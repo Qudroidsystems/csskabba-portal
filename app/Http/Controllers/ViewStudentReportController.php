@@ -30,6 +30,7 @@ use App\Models\BroadsheetsMock;
 use App\Models\Studentpersonalityprofile;
 use App\Services\PromotionEvaluator;
 use App\Services\ClassPositionService;
+use App\Services\HybridSubjects;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ViewStudentReportController extends Controller
@@ -154,6 +155,7 @@ class ViewStudentReportController extends Controller
         $classIds = Schoolclass::where('schoolclass', $schoolclass->schoolclass)->pluck('id')->toArray();
 
         $currentTermBroadsheets = Broadsheets::where('broadsheets.term_id', $termId)
+            ->withoutHybridSources('broadsheets', null)
             ->whereHas('broadsheetRecord', function ($q) use ($studentId, $sessionId) {
                 $q->where('student_id', $studentId)->where('session_id', $sessionId);
             })
@@ -178,6 +180,7 @@ class ViewStudentReportController extends Controller
         $termGPAs = [];
         for ($t = 1; $t <= $termId; $t++) {
             $termBroadsheets = Broadsheets::where('broadsheets.term_id', $t)
+                ->withoutHybridSources('broadsheets', null)
                 ->whereHas('broadsheetRecord', function ($q) use ($studentId, $sessionId) {
                     $q->where('student_id', $studentId)->where('session_id', $sessionId);
                 })
@@ -329,6 +332,8 @@ class ViewStudentReportController extends Controller
                 ? ($schoolclass->classcategories->first()->is_senior ?? false)
                 : false;
 
+            HybridSubjects::syncClass($schoolclassid, $sessionid, $termid);
+
             // Fetch the broadsheet records
             $scores = Broadsheets::where('broadsheet_records.student_id', $id)
                 ->where('broadsheets.term_id', $termid)
@@ -347,6 +352,7 @@ class ViewStudentReportController extends Controller
                 })
                 ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
                 ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
+                ->withoutHybridSources()
                 ->orderBy('subject.subject')
                 ->select([
                     'subject.id as subject_id',
@@ -366,6 +372,7 @@ class ViewStudentReportController extends Controller
                     'broadsheets.id as broadsheet_id',
                     'broadsheets.vettedstatus',
                 ])->get();
+            HybridSubjects::decorate($scores, $id, $schoolclassid, $sessionid, $termid);
 
             // Process each score - CALCULATE TOTAL FROM ASSESSMENT SCORES
             foreach ($scores as $score) {
@@ -487,6 +494,7 @@ class ViewStudentReportController extends Controller
                 $compulsorySubjects = CompulsorySubjectClass::where('schoolclassid', $schoolclassid)
                     ->pluck('subjectId')
                     ->toArray();
+                $compulsorySubjects = HybridSubjects::mapSubjectIds($compulsorySubjects, $schoolclassid, $sessionid, $termid);
             } catch (\Exception $e) {
                 Log::error('Error fetching compulsory subjects', ['schoolclassid' => $schoolclassid, 'error' => $e->getMessage()]);
             }
@@ -633,6 +641,7 @@ class ViewStudentReportController extends Controller
             if ($t == $termId) continue;
 
             $termBroadsheets = Broadsheets::where('broadsheets.term_id', $t)
+                ->withoutHybridSources('broadsheets', null)
                 ->whereHas('broadsheetRecord', function ($q) use ($studentId, $sessionId) {
                     $q->where('student_id', $studentId)->where('session_id', $sessionId);
                 })
@@ -1430,6 +1439,7 @@ class ViewStudentReportController extends Controller
                     'arm_position_cum'  => $score->arm_position_cum_formatted ?? ($score->arm_position_cum  ? $this->formatOrdinal($score->arm_position_cum)  : '-'),
                     'class_average'     => $score->class_average !== null ? (float) $score->class_average : null,
                     'is_compulsory'     => $score->is_compulsory ?? false,
+                    'hybrid'            => $score->hybrid ?? null,
                     'vettedstatus'      => $score->vettedstatus,
                 ];
             })->values()->toArray();

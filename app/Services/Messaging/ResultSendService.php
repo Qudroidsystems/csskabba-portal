@@ -63,6 +63,7 @@ class ResultSendService
             ->leftJoin('schoolarm as a', 'a.id', '=', 'c.arm')
             ->where('br.session_id', $sessionId)
             ->where('b.term_id', $termId)
+            ->withoutHybridSources('b', 'br')
             ->when($classIds, fn ($q) => $q->whereIn('br.schoolclass_id', $classIds))
             ->when($studentIds, fn ($q) => $q->whereIn('br.student_id', $studentIds))
             ->groupBy('br.student_id', 'br.schoolclass_id', 's.firstname', 's.lastname', 's.othername', 's.admissionNo', 'c.schoolclass', 'a.arm')

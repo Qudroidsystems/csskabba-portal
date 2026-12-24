@@ -11,6 +11,7 @@ use App\Models\Studentclass;
 use App\Models\PromotionStatus;
 use App\Models\Assessment;
 use App\Models\BroadsheetAssessmentScore;
+use App\Services\HybridSubjects;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -334,11 +335,13 @@ class TranscriptController extends Controller
             ->join('schoolclass',        'schoolclass.id',              '=', 'broadsheet_records.schoolclass_id')
             ->leftJoin('schoolarm',      'schoolarm.id',                '=', 'schoolclass.arm')
             ->where('broadsheet_records.student_id', $studentId)
+            ->withoutHybridSources()
             ->select([
                 'broadsheets.id as broadsheet_id',
                 'broadsheet_records.session_id',
                 'broadsheets.term_id',
                 'broadsheet_records.schoolclass_id',
+                'broadsheet_records.subject_id',
                 'subject.subject as subject_name',
                 'subject.subject_code',
                 'broadsheets.total',
@@ -367,6 +370,7 @@ class TranscriptController extends Controller
             ->orderBy('broadsheets.term_id')
             ->orderBy('subject.subject')
             ->get();
+        HybridSubjects::labelRows($allRecords);
 
         // ── Fetch assessment scores for all broadsheet records ────────────────
         $broadsheetIds       = $allRecords->pluck('broadsheet_id')->unique()->filter()->toArray();

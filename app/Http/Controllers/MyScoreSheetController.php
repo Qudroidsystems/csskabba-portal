@@ -1646,7 +1646,7 @@ protected function nullOutStalePositions($subjectClassIds, $term_id, $session_id
 
     protected function computeOverallForStudent($studentId, $schoolclass, $termId, $sessionId, $isSenior)
     {
-        $currentBroadsheets = Broadsheets::where('broadsheets.term_id', $termId)
+        $currentBroadsheets = Broadsheets::where('broadsheets.term_id', $termId)->withoutHybridSources('broadsheets', null)
             ->whereHas('broadsheetRecord', fn($q) => $q->where('student_id', $studentId)->where('session_id', $sessionId))
             ->whereExists(function ($query) use ($studentId, $termId, $sessionId) {
                 $query->select(DB::raw(1))
@@ -1686,7 +1686,7 @@ protected function nullOutStalePositions($subjectClassIds, $term_id, $session_id
         foreach ($sessions as $targetSession) {
             $sessionGPAs = [];
             for ($t = 1; $t <= 3; $t++) {
-                $tb = Broadsheets::where('broadsheets.term_id', $t)
+                $tb = Broadsheets::where('broadsheets.term_id', $t)->withoutHybridSources('broadsheets', null)
                     ->whereHas('broadsheetRecord', fn($q) => $q->where('student_id', $studentId)->where('session_id', $targetSession))
                     ->whereExists(function ($query) use ($studentId, $t, $targetSession) {
                         $query->select(DB::raw(1))

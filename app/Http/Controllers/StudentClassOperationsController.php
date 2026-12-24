@@ -525,6 +525,7 @@ class StudentClassOperationsController extends Controller
                 ->join('subjectclass', 'subjectclass.id', '=', 'srs.subjectclassid')
                 ->where('srs.sessionid', $sessionId)
                 ->whereIn('srs.studentid', $studentIds)
+                ->where('srs.staffid', '<>', '0') // not hybrid subjects
                 ->select('srs.studentid', 'subjectclass.schoolclassid', DB::raw('COUNT(DISTINCT subjectclass.subjectid) as cnt'))
                 ->groupBy('srs.studentid', 'subjectclass.schoolclassid')
                 ->get()

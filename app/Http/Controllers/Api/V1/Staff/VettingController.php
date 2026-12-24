@@ -178,6 +178,7 @@ class VettingController extends ApiController
         if (Schema::hasColumn($c['sheet'], 'vettedby')) $set['vettedby'] = $request->user()->id;
         if (Schema::hasColumn($c['sheet'], 'updated_at')) $set['updated_at'] = now();
         DB::table($c['sheet'])->whereIn('id', $ids)->update($set);
+        if ($c['sheet'] === 'broadsheets') $ids->each(fn ($v) => \App\Services\HybridSubjects::touchBroadsheet($v));
 
         return $this->ok(['updated' => $ids->count()] + $this->sync($c, $a),
             $data['vetted'] ? ($ids->count() === 1 ? 'Vetted.' : "{$ids->count()} students vetted.") : 'Marked not vetted.');

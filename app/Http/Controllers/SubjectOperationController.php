@@ -863,6 +863,7 @@ class SubjectOperationController extends Controller
                     }
                 }
 
+                \App\Services\HybridSubjects::touchClass($schoolclassId, $sessionid);
                 StudentSubjectRecord::whereIn('studentId', $studentsToProcess)
                     ->where('subjectclassid', $subjectclassid)
                     ->where('staffid', $staffid)
@@ -1801,6 +1802,7 @@ class SubjectOperationController extends Controller
         }
 
         if (!empty($broadsheets))           Broadsheets::insertOrIgnore($broadsheets);
+        \App\Services\HybridSubjects::touchClass(\App\Models\Subjectclass::whereKey($validated['subjectclassid'])->value('schoolclassid'), $validated['sessionid']);
         if (!empty($broadsheetsMock))       BroadsheetsMock::insertOrIgnore($broadsheetsMock);
         if (!empty($subjectRegistrations))  SubjectRegistrationStatus::insertOrIgnore($subjectRegistrations);
         if (!empty($studentSubjectRecords)) StudentSubjectRecord::insertOrIgnore($studentSubjectRecords);

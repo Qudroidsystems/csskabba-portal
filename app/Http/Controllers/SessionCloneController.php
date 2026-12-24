@@ -731,6 +731,8 @@ class SessionCloneController extends Controller
             ->leftJoin('subject as s', 's.id', '=', 'st.subjectid')
             ->where('st.sessionid', $ctx['src_session'])
             ->where('st.termid', $ctx['src_term'])
+            // Hybrid subjects are copied from their own page
+            ->when($this->hasColumn('subjectteacher', 'hybrid_subject_id'), fn ($q) => $q->whereNull('st.hybrid_subject_id'))
             ->select('st.*', 'u.name as _staff', 's.subject as _subject')
             ->get();
 
@@ -786,6 +788,7 @@ class SessionCloneController extends Controller
             ->leftJoin('schoolarm as a', 'a.id', '=', 'c.arm')
             ->leftJoin('subject as s', 's.id', '=', 'sc.subjectid')
             ->whereIn('sc.subjectteacherid', $sourceStIds)
+            ->when($this->hasColumn('subjectclass', 'hybrid_subject_id'), fn ($q) => $q->whereNull('sc.hybrid_subject_id'))
             ->select('sc.*', 'c.schoolclass as _class', 'a.arm as _arm', 's.subject as _subject')
             ->get();
 

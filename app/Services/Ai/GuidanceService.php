@@ -137,7 +137,7 @@ class GuidanceService
     {
         $allowed = collect($allowedTerms)->map(fn ($t) => $t['session_id'] . '-' . $t['term_id'])->flip();
 
-        $rows = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')
+        $rows = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')->withoutHybridSources('b', 'br')
             ->join('subject as sj', 'sj.id', '=', 'br.subject_id')
             ->leftJoin('schoolclass as c', 'c.id', '=', 'br.schoolclass_id')
             ->where('br.student_id', $studentId)->where('b.total', '>', 0)

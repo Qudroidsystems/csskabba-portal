@@ -627,7 +627,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
 
 {{-- Best per arm (combined view) + best per subject --}}
 @isset($toppers)
-@include('broadsheet.partials.toppers')
+@includeFirst(['broadsheet.partials.toppers', 'broadsheet.toppers'])
 @endisset
 
 {{-- ── School Header ── --}}

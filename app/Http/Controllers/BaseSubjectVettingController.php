@@ -181,6 +181,7 @@ abstract class BaseSubjectVettingController extends Controller
                 'vettedby'     => Auth::id(),
                 'updated_at'   => now(),
             ]);
+            if ($cfg['sheet_table'] === 'broadsheets') \App\Services\HybridSubjects::touchBroadsheet($row->id);
             return response()->json(['success' => true] + $this->syncAssignmentStatus($assignment));
         } catch (\Throwable $e) {
             Log::error('Failed to update vetted status', ['table' => $cfg['sheet_table'], 'id' => $row->id, 'error' => $e->getMessage()]);
@@ -220,6 +221,7 @@ abstract class BaseSubjectVettingController extends Controller
                 'vettedby'     => Auth::id(),
                 'updated_at'   => now(),
             ]);
+            if ($cfg['sheet_table'] === 'broadsheets') $ids->each(fn ($id) => \App\Services\HybridSubjects::touchBroadsheet($id));
         } catch (\Throwable $e) {
             Log::error('Bulk vet failed', ['table' => $cfg['sheet_table'], 'error' => $e->getMessage()]);
             return response()->json(['success' => false, 'message' => 'Failed to update vetted status.'], 500);

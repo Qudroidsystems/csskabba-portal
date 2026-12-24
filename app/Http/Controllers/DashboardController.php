@@ -191,6 +191,7 @@ class DashboardController extends Controller
             $academic_performance = Broadsheets::where('broadsheets.term_id', $selectedTerm->id)
                 ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
                 ->where('broadsheet_records.session_id', $selectedSession->id)
+                ->withoutHybridSources()
                 ->join('schoolclass', 'schoolclass.id', '=', 'broadsheet_records.schoolclass_id')
                 ->leftJoin('schoolarm', 'schoolarm.id', '=', 'schoolclass.arm')
                 ->select(
@@ -224,6 +225,7 @@ class DashboardController extends Controller
             $subject_performance = Broadsheets::where('broadsheets.term_id', $selectedTerm->id)
                 ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
                 ->where('broadsheet_records.session_id', $selectedSession->id)
+                ->withoutHybridSources()
                 ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
                 ->select(
                     'broadsheet_records.subject_id',
@@ -397,6 +399,7 @@ class DashboardController extends Controller
                 $avgScore = Broadsheets::where('broadsheets.term_id', $term->id)
                     ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
                     ->where('broadsheet_records.session_id', $selectedSession->id)
+                    ->withoutHybridSources()
                     ->avg('broadsheets.total');
 
                 $all_terms_performance[] = [
@@ -640,10 +643,12 @@ class DashboardController extends Controller
     {
         if (empty($classIds) || !Schema::hasTable('compulsory_subject_classes')) return [];
 
-        return DB::table('compulsory_subject_classes')
+        $ids = DB::table('compulsory_subject_classes')
             ->whereIn('schoolclassid', $classIds)
             ->where('sessionid', $sessionId)
             ->pluck('subjectId')->map(fn ($v) => (int) $v)->unique()->values()->all();
+
+        return \App\Services\HybridSubjects::mapSubjectIdsForClasses($ids, $classIds, $sessionId);
     }
 
     /** Ranked entries → the shape the dashboard view uses. */
@@ -853,6 +858,7 @@ class DashboardController extends Controller
         $grades = Broadsheets::where('broadsheets.term_id', $term->id)
             ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
             ->where('broadsheet_records.session_id', $session->id)
+            ->withoutHybridSources()
             ->select('broadsheets.grade', DB::raw('count(*) as count'))
             ->groupBy('broadsheets.grade')
             ->pluck('count', 'grade')

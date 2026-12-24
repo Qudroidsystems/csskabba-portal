@@ -16,6 +16,7 @@ use App\Models\Assessment;
 use App\Models\Student;
 use App\Models\Staff;
 use App\Models\User;
+use App\Services\HybridSubjects;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -195,6 +196,8 @@ class ClassBroadsheetController extends Controller
             ->distinct()
             ->orderBy('subject.subject')
             ->get();
+        HybridSubjects::syncClass($schoolclassid, $sessionid, $termid);
+        $subjects = HybridSubjects::classSubjects($subjects, $schoolclassid, $sessionid, $termid);
 
         // Get assessments for this class
         $schoolclassModel = Schoolclass::with('classcategories')->find($schoolclassid);
@@ -214,6 +217,7 @@ class ClassBroadsheetController extends Controller
             ->where('broadsheets.term_id', $termid)
             ->where('broadsheet_records.session_id', $sessionid)
             ->where('broadsheet_records.schoolclass_id', $schoolclassid)
+            ->withoutHybridSources()
             ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
             ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
             ->select([

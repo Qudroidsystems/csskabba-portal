@@ -14,6 +14,19 @@ class SubjectTeacher extends Model
     protected $table = "subjectteacher";
     //protected $primaryKey = "userid";
 
+    /**
+     * Rows behind a hybrid subject are calculated, not taught, so they stay out
+     * of assignment lists, scoresheets and registration.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('taught', function ($query) {
+            if (\App\Services\HybridSubjects::ready()) {
+                $query->whereNull($query->getModel()->getTable() . '.hybrid_subject_id');
+            }
+        });
+    }
+
     protected $fillable = [
         'userid',
         'staffid',

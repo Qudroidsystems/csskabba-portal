@@ -295,9 +295,9 @@ class CompulsorySubjectClassController extends Controller
                 : ['A', 'B', 'C', 'D', 'F'];
         }
 
-        $query = Subjectclass::with(['subject'])
+        $query = Subjectclass::withoutGlobalScope('taught')->with(['subject']) // hybrid subjects can be compulsory too
             ->join('subjectteacher', 'subjectteacher.id', '=', 'subjectclass.subjectteacherid')
-            ->join('users', 'users.id', '=', 'subjectteacher.staffid')
+            ->leftJoin('users', 'users.id', '=', 'subjectteacher.staffid')
             ->where('subjectclass.schoolclassid', $classId)
             ->select([
                 'subjectclass.id as id',

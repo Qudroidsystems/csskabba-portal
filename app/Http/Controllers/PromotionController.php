@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Services\PromotionEvaluator;
+use App\Services\HybridSubjects;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class PromotionController extends Controller
@@ -264,6 +265,7 @@ class PromotionController extends Controller
                 })
                 ->with('subject')
                 ->get();
+            $compulsoryQuery = HybridSubjects::mapCompulsory($compulsoryQuery, $schoolclassId, $sessionId, $termId);
 
             $compulsorySubjectIds = $compulsoryQuery->pluck('subjectId')->toArray();
 
@@ -273,7 +275,7 @@ class PromotionController extends Controller
             if ($appliedRule && isset($promotionResult['settings_id'])) {
                 $settings = PromotionSetting::find($promotionResult['settings_id']);
                 if ($settings && $settings->promotion_rules) {
-                    foreach ($settings->promotion_rules as $rule) {
+                    foreach (HybridSubjects::mapRules($settings->promotion_rules, $schoolclassId, $sessionId, $termId) as $rule) {
                         if ($rule['rule_name'] === $appliedRule['name']) {
                             foreach ($rule['compulsory_section']['subjects'] ?? [] as $subject) {
                                 $ruleSubjects[$subject['subject_id']] = $subject['min_grade'] ?? null;
@@ -1359,7 +1361,8 @@ class PromotionController extends Controller
                 ->where('broadsheet_records.session_id',     $sessionId)
                 ->where('broadsheet_records.schoolclass_id', $schoolclassId)
                 ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
-                ->join('subject',            'subject.id',             '=', 'broadsheet_records.subject_id');
+                ->join('subject',            'subject.id',             '=', 'broadsheet_records.subject_id')
+                ->withoutHybridSources();
 
             $this->scopeToRegisteredSubjects($q, (int) $sessionId, (int) $termId);
 
@@ -1465,7 +1468,8 @@ class PromotionController extends Controller
             ->where('broadsheet_records.schoolclass_id', $schoolclassId)
             ->where('broadsheet_records.session_id',     $sessionId)
             ->where('broadsheets.term_id',               $termId)
-            ->whereNotNull("broadsheets.{$field}");
+            ->whereNotNull("broadsheets.{$field}")
+            ->withoutHybridSources();
 
         $this->scopeToRegisteredSubjects($q, $sessionId, $termId);
 

@@ -92,6 +92,7 @@ class CommentsController extends ApiController
         $scores = DB::table('broadsheets as b')->join('broadsheet_records as br', 'br.id', '=', 'b.broadsheet_record_id')
             ->join('subject as sj', 'sj.id', '=', 'br.subject_id')
             ->whereIn('br.student_id', $ids)->where('br.session_id', $sessionId)->where('br.schoolclass_id', $class)->where('b.term_id', $termId)
+            ->withoutHybridSources('b', 'br')
             ->get(['br.student_id', 'sj.subject', 'b.total'])->groupBy('student_id');
 
         $positions = Schema::hasTable('promotionStatus')

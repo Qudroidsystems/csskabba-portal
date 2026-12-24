@@ -129,6 +129,11 @@ class Broadsheets extends Model
     // Lock Helper Methods
     public function isEditableByTeacher(): bool
     {
+        // Hybrid results are calculated from other subjects, never typed in.
+        if (\App\Services\HybridSubjects::isHybridClass($this->subjectclass_id)) {
+            return false;
+        }
+
         // Check if this specific record is locked
         if ($this->is_locked) {
             return false;

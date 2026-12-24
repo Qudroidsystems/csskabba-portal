@@ -11,6 +11,7 @@ use App\Models\Schoolsession;
 use App\Models\Schoolterm;
 use App\Models\Studentclass;
 use App\Models\Studentpersonalityprofile;
+use App\Services\HybridSubjects;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -163,9 +164,11 @@ class MyPrincipalsCommentController extends Controller
             // Fetch previous term cum scores for BF computation
             $prevCumMap = $this->fetchPreviousTermCums($studentIds, $sessionid, $termid, [$schoolclassid]);
 
+            HybridSubjects::syncClass($schoolclassid, $sessionid, $termid);
             $broadsheetRows = Broadsheets::where('broadsheet_records.schoolclass_id', $schoolclassid)
                 ->where('broadsheets.term_id', $termid)
                 ->where('broadsheet_records.session_id', $sessionid)
+                ->withoutHybridSources()
                 ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
                 ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
                 ->orderBy('subject.subject')

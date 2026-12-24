@@ -9,6 +9,7 @@ use App\Services\Billing\StudentFeeStatementService;
 use App\Services\ResultAccessService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use App\Services\HybridSubjects;
 use App\Services\Results\ResultDisplay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -121,7 +122,7 @@ class StudentExtrasController extends ApiController
             ->leftJoin('schoolclass as c', 'c.id', '=', 'br.schoolclass_id')
             ->where('br.student_id', $student)->where('b.total', '>', 0)
             ->orderBy('br.session_id')->orderBy('b.term_id')
-            ->get(['br.session_id', 'b.term_id', 't.term', 'ss.session', 'c.schoolclass', 'sj.subject', 'b.total', 'b.avg', 'b.grade']);
+            ->get(['br.session_id', 'b.term_id', 't.term', 'ss.session', 'br.schoolclass_id', 'br.subject_id', 'c.schoolclass', 'sj.subject', 'b.total', 'b.avg', 'b.grade']);
 
         $access = app(ResultAccessService::class);
         $terms = [];
@@ -131,6 +132,12 @@ class StudentExtrasController extends ApiController
             $chk = $access->check($student, (int) $f->term_id, (int) $f->session_id, false);
             if (empty($chk['allowed'])) { $hidden++; continue; }
 
+            // Every subject is listed; averages count a hybrid, not the subjects combined into it.
+            $hybrids = HybridSubjects::forClass((int) $f->schoolclass_id, (int) $f->session_id, (int) $f->term_id);
+            $combined = $hybrids->pluck('sources')->flatten()->all();
+            $hybridIds = $hybrids->pluck('subject_id')->all();
+            $counted = $group->reject(fn ($r) => in_array((int) $r->subject_id, $combined, true));
+
             $terms[] = [
                 'session_id' => (int) $f->session_id,
                 'session'    => $f->session,
@@ -138,11 +145,11 @@ class StudentExtrasController extends ApiController
                 'term'       => $f->term,
                 'label'      => $this->shortTerm($f->term) . ' ' . $this->shortSession($f->session),
                 'class_name' => $f->schoolclass,
-                'average'    => round($group->avg(fn ($r) => (float) $r->total), 1),
-                'class_average' => ($ca = $group->filter(fn ($r) => $r->avg !== null)->avg(fn ($r) => (float) $r->avg)) !== null ? round($ca, 1) : null,
-                'best'       => ($b = $group->sortByDesc(fn ($r) => (float) $r->total)->first()) ? ['subject' => $b->subject, 'score' => (float) $b->total] : null,
-                'subjects'   => $group->mapWithKeys(fn ($r) => [$r->subject => (float) $r->total]),
-                'grades'     => $group->countBy(fn ($r) => strtoupper(substr((string) $r->grade, 0, 1)) ?: '?'),
+                'average'    => round($counted->avg(fn ($r) => (float) $r->total), 1),
+                'class_average' => ($ca = $counted->filter(fn ($r) => $r->avg !== null)->avg(fn ($r) => (float) $r->avg)) !== null ? round($ca, 1) : null,
+                'best'       => ($b = $counted->sortByDesc(fn ($r) => (float) $r->total)->first()) ? ['subject' => $b->subject, 'score' => (float) $b->total] : null,
+                'subjects'   => $group->mapWithKeys(fn ($r) => [$r->subject . (in_array((int) $r->subject_id, $hybridIds, true) ? ' (Hybrid)' : '') => (float) $r->total]),
+                'grades'     => $counted->countBy(fn ($r) => strtoupper(substr((string) $r->grade, 0, 1)) ?: '?'),
             ];
         }
 

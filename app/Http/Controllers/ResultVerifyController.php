@@ -47,6 +47,7 @@ class ResultVerifyController extends Controller
             ->where('broadsheet_records.schoolclass_id', $classId)
             ->where('broadsheet_records.session_id', $sessionId)
             ->where('broadsheets.term_id', $termId)
+            ->withoutHybridSources()
             ->whereExists(function ($q) use ($sid, $termId, $sessionId, $classId) {
                 $q->select(DB::raw(1))->from('subjectRegistrationStatus')
                     ->join('subjectclass as sjc', 'sjc.id', '=', 'subjectRegistrationStatus.subjectclassid')

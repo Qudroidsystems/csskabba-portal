@@ -76,7 +76,7 @@ class ReportApprovalService
     public function board(int $termId, int $sessionId, ?array $onlyClassIds = null): Collection
     {
         $base = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')
-            ->where('br.session_id', $sessionId)->where('b.term_id', $termId);
+            ->where('br.session_id', $sessionId)->where('b.term_id', $termId)->withoutHybrids('b');
         if ($onlyClassIds !== null) $base->whereIn('br.schoolclass_id', $onlyClassIds ?: [0]);
 
         $rows = (clone $base)->groupBy('br.schoolclass_id')

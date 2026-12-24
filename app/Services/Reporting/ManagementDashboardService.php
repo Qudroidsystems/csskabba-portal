@@ -182,7 +182,7 @@ class ManagementDashboardService
     public function results(int $termId, int $sessionId): array
     {
         $v = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')
-            ->where('br.session_id', $sessionId)->where('b.term_id', $termId)
+            ->where('br.session_id', $sessionId)->where('b.term_id', $termId)->withoutHybrids('b')
             ->selectRaw('COUNT(*) as entries, SUM(b.vettedstatus = 1) as vetted, COUNT(DISTINCT br.schoolclass_id) as classes')->first();
 
         $approvals = ReportApprovalService::available()

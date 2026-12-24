@@ -111,7 +111,11 @@
                                 @foreach($subjects as $r)
                                     @php $parts = collect($r['assessments'] ?? [])->keyBy('name'); @endphp
                                     <tr>
-                                        <td class="fw-semibold">{{ $r['subject'] }}</td>
+                                        <td class="fw-semibold">{{ $r['subject'] }}
+                                            @if(!empty($r['is_hybrid']))<span class="term-badge">Hybrid</span>
+                                                @if($S('total'))<div class="small text-muted fw-normal">{{ $r['hybrid_formula'] }}</div>@endif
+                                            @elseif(!empty($r['combined_into']))<div class="small text-muted fw-normal">Part of {{ $r['combined_into'] }}</div>@endif
+                                        </td>
                                         @if($S('assessments'))@foreach($partNames as $pn)<td class="text-end text-muted">{{ $fmt($parts[$pn]['score'] ?? null) }}</td>@endforeach @endif
                                         @if($S('total'))<td class="text-end fw-bold">{{ $fmt($r['total'] ?? null) }}</td>@endif
                                         @if($S('bf'))<td class="text-end">{{ $fmt($r['bf'] ?? null) }}</td>@endif

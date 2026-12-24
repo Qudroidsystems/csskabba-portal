@@ -404,6 +404,11 @@
                                             @endif
                                         </p>
                                         <p class="ap-subject-code">{{ $subject['subject_code'] ?? '' }}</p>
+                                        @if(!empty($subject['is_hybrid']))
+                                            <p class="ap-subject-code"><strong>Hybrid:</strong> {{ $subject['hybrid_formula'] }}</p>
+                                        @elseif(!empty($subject['combined_into']))
+                                            <p class="ap-subject-code">Part of {{ $subject['combined_into'] }}, so it is not counted again in the average</p>
+                                        @endif
                                     </div>
                                 </div>
                                 <div style="display:flex;gap:12px;align-items:center;">

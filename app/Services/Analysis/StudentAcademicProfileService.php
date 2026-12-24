@@ -169,6 +169,7 @@ class StudentAcademicProfileService
             ->leftJoin('schoolsession', 'schoolsession.id', '=', 'broadsheet_records.session_id')
             ->leftJoin('users', 'users.id', '=', 'broadsheets.staff_id')
             ->where('broadsheet_records.student_id', $studentId)
+            ->withoutHybridSources()
             ->orderBy('broadsheets.id')
             ->get([
                 'broadsheets.id', 'broadsheets.ca1', 'broadsheets.ca2', 'broadsheets.ca3', 'broadsheets.exam',
@@ -245,6 +246,7 @@ class StudentAcademicProfileService
             ->where('broadsheet_records.session_id', $sessionId)
             ->where(fn ($q) => $q->where('broadsheets.ca1', '>', 0)->orWhere('broadsheets.ca2', '>', 0)
                 ->orWhere('broadsheets.ca3', '>', 0)->orWhere('broadsheets.exam', '>', 0))
+            ->withoutHybridSources()
             ->groupBy('broadsheet_records.student_id')
             ->selectRaw('broadsheet_records.student_id as sid, AVG(broadsheets.total) as a')
             ->pluck('a', 'sid')
@@ -595,6 +597,7 @@ class StudentAcademicProfileService
             ->where('broadsheet_records.schoolclass_id', $latest['class_id'])
             ->where('broadsheets.term_id', $latest['term_id'])
             ->where('broadsheet_records.session_id', $latest['session_id'])
+            ->withoutHybridSources()
             ->where(fn ($q) => $q->where('broadsheets.ca1', '>', 0)->orWhere('broadsheets.ca2', '>', 0)
                 ->orWhere('broadsheets.ca3', '>', 0)->orWhere('broadsheets.exam', '>', 0))
             ->get(['broadsheet_records.student_id as sid', 'broadsheet_records.subject_id', 'broadsheets.total',

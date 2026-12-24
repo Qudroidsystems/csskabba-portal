@@ -54,6 +54,7 @@ class StudentpersonalityprofileController extends Controller
             ->where('broadsheet_records.session_id', $sessionid)
             ->where('broadsheet_records.schoolclass_id', $schoolclassid)
             ->leftJoin('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
+            ->withoutHybridSources()
             ->leftJoin('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
             ->orderBy('subject.subject')
             ->get([
@@ -154,6 +155,7 @@ class StudentpersonalityprofileController extends Controller
             ->where('broadsheet_records.session_id', $sessionid)
             ->where('broadsheet_records.schoolclass_id', $schoolclassid)
             ->leftJoin('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
+            ->withoutHybridSources()
             ->leftJoin('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
             ->orderBy('subject.subject')
             ->get([

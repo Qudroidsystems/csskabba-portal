@@ -6,6 +6,7 @@ namespace App\Services\Analysis;
 use App\Models\Schoolsession;
 use App\Models\Schoolterm;
 use App\Models\Student;
+use App\Services\HybridSubjects;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -44,7 +45,11 @@ class ScoreInsightsService
         $term    = Schoolterm::find($termId);
         $session = Schoolsession::find($sessionId);
 
-        $all     = $this->loadRows($termId, $sessionId, $classId);
+        // Results count a hybrid once and leave out the subjects combined into it;
+        // teacher figures use the subjects teachers actually entered.
+        $loaded  = $this->loadRows($termId, $sessionId, $classId);
+        $taught  = $loaded->where('is_hybrid', false)->values();
+        $all     = $loaded->where('is_combined', false)->values();
         $entered = $all->filter(fn ($r) => $r->entered)->values();
 
         $meta = [
@@ -57,7 +62,7 @@ class ScoreInsightsService
         ];
 
         if ($entered->isEmpty()) {
-            $cp = $this->completeness($all, $entered);
+            $cp = $this->completeness($taught, $entered);
             return [
                 'empty'        => true,
                 'meta'         => $meta,
@@ -81,7 +86,7 @@ class ScoreInsightsService
         $classLeaders = $this->classLeaders($ranked);
         $subjects     = $this->subjectStats($entered);
         $mostFailed   = $this->mostFailedSubjects($entered, $subjects);
-        $teachers     = $this->teacherStats($entered);
+        $teachers     = $this->teacherStats($taught->filter(fn ($r) => $r->entered)->values());
         $classes      = $this->classStats($entered, $students);
         $causes       = $this->failureCauses($entered);
         $atRisk       = $this->atRiskStudents($students, $entered);
@@ -89,7 +94,7 @@ class ScoreInsightsService
         $trend        = $this->trend($students);
         $scholarships = $this->scholarships($ranked);
         $stars        = $this->subjectStars($entered);
-        $completeness = $this->completeness($all, $entered);
+        $completeness = $this->completeness($taught, $taught->filter(fn ($r) => $r->entered)->values());
 
         $report = [
             'empty'         => false,
@@ -174,10 +179,20 @@ class ScoreInsightsService
                 DB::raw('NULL as absent_fields'),
             ]);
 
+        $hybrids = $combined = [];
+        foreach ($rows->pluck('class_id')->unique() as $cid) {
+            foreach (HybridSubjects::forClass((int) $cid, $sessionId, $termId) as $h) {
+                $hybrids[$cid][$h->subject_id] = true;
+                foreach ($h->sources as $id) $combined[$cid][$id] = true;
+            }
+        }
+
         // One row per student + subject (keep the latest if a sheet was duplicated)
         return $rows->keyBy(fn ($r) => $r->student_id . '-' . $r->subject_id)
             ->values()
-            ->map(function ($r) {
+            ->map(function ($r) use ($hybrids, $combined) {
+                $r->is_hybrid   = isset($hybrids[$r->class_id][$r->subject_id]);
+                $r->is_combined = isset($combined[$r->class_id][$r->subject_id]);
                 $ca = [(float) $r->ca1, (float) $r->ca2, (float) $r->ca3];
                 $exam = (float) $r->exam;
                 $absent = array_values(array_filter(array_map('trim', explode(',', (string) $r->absent_fields))));
@@ -499,6 +514,7 @@ class ScoreInsightsService
             ->whereIn('broadsheet_records.student_id', $students->pluck('id'))
             ->where(fn ($q) => $q->where('broadsheets.ca1', '>', 0)->orWhere('broadsheets.ca2', '>', 0)
                 ->orWhere('broadsheets.ca3', '>', 0)->orWhere('broadsheets.exam', '>', 0))
+            ->withoutHybridSources()
             ->groupBy('broadsheet_records.student_id')
             ->selectRaw('broadsheet_records.student_id as sid, AVG(broadsheets.total) as avg')
             ->pluck('avg', 'sid');
@@ -627,6 +643,7 @@ class ScoreInsightsService
             ->leftJoin('users', 'users.id', '=', 'subjectteacher.staffid')
             ->where('subjectteacher.termid', $termId)
             ->where('subjectteacher.sessionid', $sessionId)
+            ->where('subjectteacher.staffid', '<>', '0') // hybrid subjects have no sheet to fill
             ->when($classId, fn ($q) => $q->where('subjectclass.schoolclassid', $classId))
             ->get([
                 'subjectclass.id as subjectclass_id',

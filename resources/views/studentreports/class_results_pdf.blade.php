@@ -693,6 +693,7 @@
                                             <span class="compulsory-mark {{ $isFailingGrade ? 'compulsory-mark-fail' : 'compulsory-mark-pass' }}"
                                                   title="Compulsory Subject — {{ $isFailingGrade ? 'Failed' : 'Passed' }}">*</span>
                                         @endif
+                                        @include('studentreports.partials.hybrid_parts')
                                     </td>
                                 @endif
 

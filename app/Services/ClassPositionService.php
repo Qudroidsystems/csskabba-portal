@@ -123,6 +123,9 @@ class ClassPositionService
             $isSeniorClass = $schoolclass->classcategories->first()->is_senior ?? false;
         }
 
+        // Hybrid subjects are ranked like any other, so their scores must be current first.
+        HybridSubjects::syncClasses($classIds, $sessionid, $termid);
+
         return DB::transaction(function () use (
             $sessionid, $termid, $classIds, $students, $isSeniorClass
         ) {

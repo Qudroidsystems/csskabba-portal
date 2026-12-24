@@ -18,6 +18,7 @@ use App\Services\PromotionEvaluator;
 use App\Services\BroadsheetRankingService;
 use App\Services\BestStudentsService;
 use App\Models\BroadsheetRankingSetting;
+use App\Services\HybridSubjects;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\JsonResponse;
@@ -87,7 +88,8 @@ class BroadsheetController extends Controller
             ->join('subjectteacher as st', 'st.id', '=', 'sc.subjectteacherid')
             ->where('sc.schoolclassid', $schoolclassid)
             ->distinct()
-            ->count('sc.subjectid');
+            ->pluck('sc.subjectid');
+        $actualSubjectCount = HybridSubjects::countSubjects($actualSubjectCount, $schoolclassid, $sessionid, $termid);
 
         $term              = Schoolterm::find($termid);
         $isPromotionalTerm = $term && $term->is_promotional;
@@ -204,7 +206,8 @@ class BroadsheetController extends Controller
         $subjectCount = DB::table('subjectclass as sc')
             ->join('subjectteacher as st', 'st.id', '=', 'sc.subjectteacherid')
             ->where('sc.schoolclassid', $schoolclassid)
-            ->distinct()->count('sc.subjectid');
+            ->distinct()->pluck('sc.subjectid');
+        $subjectCount = HybridSubjects::countSubjects($subjectCount, $schoolclassid, $sessionid, $termid);
 
         $assessmentCount = 0;
         $schoolclass     = Schoolclass::with('classcategories')->find($schoolclassid);
@@ -290,6 +293,8 @@ class BroadsheetController extends Controller
             $assessments = Assessment::whereIn('classcategory_id', $categoryIds)->orderBy('id')->get();
         }
 
+        HybridSubjects::syncClasses([$schoolclassid], $sessionid, $termid);
+
         $subjectsMap    = [];
         $subjectClasses = DB::table('subjectclass as sc')
             ->join('subjectteacher as st', 'st.id', '=', 'sc.subjectteacherid')
@@ -308,6 +313,7 @@ class BroadsheetController extends Controller
                 'staffid'          => $sc->staffid,
             ];
         }
+        $subjectsMap = HybridSubjects::broadsheetSubjects($subjectsMap, [$schoolclassid], $sessionid, $termid);
 
         $studentIds = Studentclass::enrolledIn($schoolclassid, $sessionid, $termid)
             ->pluck('studentId')
@@ -338,6 +344,7 @@ class BroadsheetController extends Controller
             ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
             ->join('studentRegistration', 'studentRegistration.id', '=', 'broadsheet_records.student_id')
             ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id')
+            ->withoutHybridSources()
             ->select([
                 'broadsheets.id as broadsheet_id',
                 'broadsheet_records.student_id',
@@ -1109,6 +1116,8 @@ class BroadsheetController extends Controller
 
         $classIds = $matchingClasses->pluck('id')->map(fn($v) => (int)$v)->toArray();
 
+        HybridSubjects::syncClasses($classIds, $sessionid, $termid);
+
         $subjectsMap    = [];
         $subjectClasses = DB::table('subjectclass as sc')
             ->join('subjectteacher as st', 'st.id', '=', 'sc.subjectteacherid')
@@ -1124,6 +1133,7 @@ class BroadsheetController extends Controller
                 'subject_code' => $sc->subject_code ?? '',
             ];
         }
+        $subjectsMap = HybridSubjects::broadsheetSubjects($subjectsMap, $classIds, $sessionid, $termid);
 
         $studentClassRecords = Studentclass::enrolledIn($classIds, $sessionid, $termid)
             ->get(['studentclass.studentId', 'studentclass.schoolclassid']);
@@ -1158,6 +1168,7 @@ class BroadsheetController extends Controller
             ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
             ->join('studentRegistration', 'studentRegistration.id', '=', 'broadsheet_records.student_id')
             ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id')
+            ->withoutHybridSources()
             ->select([
                 'broadsheets.id as broadsheet_id',
                 'broadsheet_records.student_id',
@@ -1288,6 +1299,7 @@ class BroadsheetController extends Controller
                     ->whereIn('schoolclassid', $classIds)
                     ->when($request->input('sessionid'), fn ($q) => $q->where('sessionid', (int) $request->input('sessionid')))
                     ->pluck('subjectId')->map(fn ($v) => (int) $v)->unique()->values()->all();
+                $compulsory = HybridSubjects::mapSubjectIdsForClasses($compulsory, $classIds, (int) $request->input('sessionid'));
             }
 
             $override = $request->input('rank_by');

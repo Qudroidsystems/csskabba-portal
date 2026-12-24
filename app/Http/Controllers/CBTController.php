@@ -95,6 +95,7 @@ class CBTController extends Controller
                 ->leftJoin('subject', 'subject.id', '=', 'subjectteacher.subjectid')
                 ->where('subjectteacher.sessionid', $selectedSessionId)
                 ->where('subjectteacher.termid', $selectedTermId)
+                ->where('subjectteacher.staffid', '<>', '0') // not hybrid subjects
                 ->distinct('subjectteacher.subjectid')
                 ->count('subjectteacher.subjectid');
 

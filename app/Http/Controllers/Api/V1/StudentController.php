@@ -11,6 +11,7 @@ use App\Services\Api\TimetableGrid;
 use App\Services\Billing\StudentFeeStatementService;
 use App\Services\ResultAccessService;
 use Carbon\Carbon;
+use App\Services\HybridSubjects;
 use App\Services\Results\ResultDisplay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,10 +70,12 @@ class StudentController extends ApiController
     {
         if ($deny = $this->deny($request, $student)) return $deny;
 
+        HybridSubjects::syncStudent($student);
+
         $terms = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')
             ->join('schoolterm as t', 't.id', '=', 'b.term_id')->join('schoolsession as ss', 'ss.id', '=', 'br.session_id')
             ->leftJoin('schoolclass as c', 'c.id', '=', 'br.schoolclass_id')->leftJoin('schoolarm as a', 'a.id', '=', 'c.arm')
-            ->where('br.student_id', $student)
+            ->where('br.student_id', $student)->withoutHybridSources('b', 'br')
             ->groupBy('br.session_id', 'b.term_id', 'br.schoolclass_id', 't.term', 'ss.session', 'c.schoolclass', 'a.arm')
             ->orderByDesc('br.session_id')->orderByDesc('b.term_id')
             ->get(['br.session_id', 'b.term_id', 'br.schoolclass_id as class_id', 't.term', 'ss.session',
@@ -109,6 +112,11 @@ class StudentController extends ApiController
         $detail = null;
         if ($selected && $selected['allowed']) {
             $detail = $this->termDetail($student, $selected);
+            // The apps show the subject name as it is, so the name says which is which.
+            $detail['subjects'] = array_map(function ($s) {
+                $s['subject'] = HybridSubjects::displayName($s['subject'], $s['is_hybrid'], $s['combined_into']);
+                return $s;
+            }, $detail['subjects']);
         }
 
         return $this->ok([
@@ -135,7 +143,7 @@ class StudentController extends ApiController
             ->where('br.student_id', $student)->where('br.session_id', $t['session_id'])
             ->where('br.schoolclass_id', $t['class_id'])->where('b.term_id', $t['term_id'])
             ->orderBy('sj.subject')
-            ->get(['b.id', 'sj.subject', 'sj.subject_code', 'b.total', 'b.bf', 'b.cum', 'b.cum_ave', 'b.grade', 'b.remark',
+            ->get(['b.id', 'br.subject_id', 'sj.subject', 'sj.subject_code', 'b.total', 'b.bf', 'b.cum', 'b.cum_ave', 'b.grade', 'b.remark',
                    'b.subject_position_class as position', 'b.subject_position_class_total as position_total',
                    'b.arm_position', 'b.arm_position_cum', 'b.avg as class_average', 'b.cmin', 'b.cmax']);
 
@@ -149,9 +157,23 @@ class StudentController extends ApiController
                 ->groupBy('broadsheet_id');
         }
 
+        // Families see every subject: a hybrid, then the subjects combined into it.
+        // Only the hybrid counts towards the totals.
+        $hybrids = HybridSubjects::describe($student, (int) $t['class_id'], (int) $t['session_id'], (int) $t['term_id']);
+        $counted = $rows->reject(fn ($r) => isset($hybrids['sources'][(int) $r->subject_id]));
+        $rows = HybridSubjects::arrange($rows, $hybrids, fn ($r) => (int) $r->subject_id, function ($r, $hybrid, $into) {
+            $r->is_hybrid = (bool) $hybrid;
+            $r->hybrid_formula = $hybrid?->formula;
+            $r->combined_into = $into;
+            return $r;
+        });
+
         $subjects = $rows->map(fn ($r) => [
             'subject'       => $r->subject,
             'subject_code'  => $r->subject_code,
+            'is_hybrid'      => $r->is_hybrid,
+            'hybrid_formula' => $r->hybrid_formula,
+            'combined_into'  => $r->combined_into,
             'assessments'   => ($parts[$r->id] ?? collect())->map(fn ($p) => [
                 'name' => $p->name, 'max_score' => $this->num($p->max_score), 'score' => $this->num($p->score),
             ])->values(),
@@ -176,7 +198,7 @@ class StudentController extends ApiController
                 ->where('termid', $t['term_id'])->where('sessionid', $t['session_id'])->orderByDesc('id')->first()
             : null;
 
-        $total = $rows->sum(fn ($r) => (float) $r->total);
+        $total = $counted->sum(fn ($r) => (float) $r->total);
 
         $summary = ResultDisplay::summary($student, $t['term_id'], $t['session_id'], $t['class_id']);
         $summary['class_position_label'] = ResultDisplay::ordinal($summary['class_position']);
@@ -186,8 +208,8 @@ class StudentController extends ApiController
             'summary'       => $summary,
             'subjects'      => $subjects->values(),
             'total_score'   => round($total, 2),
-            'average'       => $rows->count() ? round($total / $rows->count(), 2) : null,
-            'subject_count' => $rows->count(),
+            'average'       => $counted->count() ? round($total / $counted->count(), 2) : null,
+            'subject_count' => $counted->count(),
             'class_teacher_comment' => $profile->classteachercomment ?? null,
             'principal_comment'     => $profile->principalscomment ?? null,
             'times_absent'          => $profile->no_of_times_school_absent ?? null,

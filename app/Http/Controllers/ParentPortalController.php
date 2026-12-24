@@ -72,10 +72,12 @@ class ParentPortalController extends Controller
         $child = $this->child($request, $student);
         $visible = \App\Services\Results\ResultDisplay::viewerMaySee($request->user(), $student);
 
+        \App\Services\HybridSubjects::syncStudent($student);
+
         $terms = DB::table('broadsheet_records as br')->join('broadsheets as b', 'b.broadsheet_record_id', '=', 'br.id')
             ->join('schoolterm as t', 't.id', '=', 'b.term_id')->join('schoolsession as ss', 'ss.id', '=', 'br.session_id')
             ->leftJoin('schoolclass as c', 'c.id', '=', 'br.schoolclass_id')->leftJoin('schoolarm as a', 'a.id', '=', 'c.arm')
-            ->where('br.student_id', $student)
+            ->where('br.student_id', $student)->withoutHybridSources('b', 'br')
             ->groupBy('br.session_id', 'b.term_id', 'br.schoolclass_id', 't.term', 'ss.session', 'c.schoolclass', 'a.arm')
             ->orderByDesc('br.session_id')->orderByDesc('b.term_id')
             ->get(['br.session_id', 'b.term_id', 'br.schoolclass_id as class_id', 't.term', 'ss.session',

@@ -16,6 +16,7 @@ use App\Models\BroadsheetRecord;
 use App\Models\AttendanceSummary;
 use App\Models\Studentpersonalityprofile;
 use App\Models\CompulsorySubjectClass;
+use App\Services\HybridSubjects;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -303,6 +304,7 @@ class StudentAssessmentController extends Controller
     private function computeOverallForStudent($studentId, $schoolclass, $termId, $sessionId, $isSenior): array
     {
         $currentTermBroadsheets = Broadsheets::where('term_id', $termId)
+            ->withoutHybridSources('broadsheets', null)
             ->whereHas('broadsheetRecord', function ($q) use ($studentId, $sessionId) {
                 $q->where('student_id', $studentId)->where('session_id', $sessionId);
             })
@@ -334,6 +336,7 @@ class StudentAssessmentController extends Controller
 
         foreach ($terms as $t) {
             $broadsheets = Broadsheets::where('term_id', $t->id)
+                ->withoutHybridSources('broadsheets', null)
                 ->whereHas('broadsheetRecord', function ($q) use ($studentId, $sessionId) {
                     $q->where('student_id', $studentId);
                     if ($sessionId) $q->where('session_id', $sessionId);
@@ -578,6 +581,12 @@ class StudentAssessmentController extends Controller
             ->select('subject.id as subject_id', 'subject.subject as subject_name', 'subject.subject_code')
             ->distinct()->get();
 
+        // Students see every subject; only the hybrid counts, not the subjects combined into it.
+        $hybridPeriod = [(int) $studentClassData->class_id, (int) ($selectedSessionId ?? $studentClassData->session_id), (int) $selectedTermId];
+        $registeredSubjects = HybridSubjects::withHybrids($registeredSubjects, ...$hybridPeriod);
+        $hybridInfo = HybridSubjects::describe((int) $studentId, ...$hybridPeriod);
+        $compulsorySubjectIds = HybridSubjects::mapSubjectIds($compulsorySubjectIds, ...$hybridPeriod);
+
         $subjectsWithAssessments = collect();
         $allAssessments          = Assessment::whereIn('classcategory_id', $categoryIds)
             ->with('subAssessments')
@@ -673,12 +682,18 @@ class StudentAssessmentController extends Controller
                 'is_compulsory'    => $isCompulsory,
             ]);
 
+            if (isset($hybridInfo['sources'][(int) $regSubject->subject_id])) continue;
+
             $overallProgress['total_subjects']++;
             if ($cumAve > 0) {
                 $overallProgress['completed_subjects']++;
                 $overallProgress['total_score'] += $cumAve;
             }
         }
+
+        $countedSubjects = $subjectsWithAssessments->reject(fn ($s) => isset($hybridInfo['sources'][(int) $s['subject_id']]));
+        $subjectsWithAssessments = HybridSubjects::arrange($subjectsWithAssessments, $hybridInfo, fn ($s) => (int) $s['subject_id'],
+            fn ($s, $hybrid, $into) => $s + ['is_hybrid' => (bool) $hybrid, 'hybrid_formula' => $hybrid?->formula, 'combined_into' => $into]);
 
         if ($overallProgress['completed_subjects'] > 0) {
             $overallProgress['average_cum'] = round(
@@ -689,7 +704,7 @@ class StudentAssessmentController extends Controller
         if ($subjectsWithAssessments->isNotEmpty() && $schoolclass) {
             // GPA from exactly the subjects listed on this page (registered
             // subjects with a broadsheet), not every broadsheet row.
-            $gpaCgpaData = $this->gpaFromGradePoints($subjectsWithAssessments->pluck('grade_point'));
+            $gpaCgpaData = $this->gpaFromGradePoints($countedSubjects->pluck('grade_point'));
             $overallProgress['gpa']                = round($gpaCgpaData['gpa'], 2);
             $overallProgress['cgpa']               = round($gpaCgpaData['cgpa'], 2);
             $overallProgress['gpa_grade']          = $gpaCgpaData['gpa_grade'] ?? 'F';
@@ -807,6 +822,11 @@ class StudentAssessmentController extends Controller
         ->select('subject.id as subject_id', 'subject.subject as subject_name', 'subject.subject_code')
         ->distinct()->get();
 
+    // The printed report follows the report-card settings of each hybrid.
+    $hybridPeriod = [(int) $schoolclassId, (int) $sessionIdForQuery, (int) $selectedTermId];
+    $registeredSubjects = HybridSubjects::withHybrids($registeredSubjects, ...array_merge($hybridPeriod, [true]));
+    $compulsorySubjectIds = HybridSubjects::mapSubjectIds($compulsorySubjectIds, ...$hybridPeriod);
+
     $allAssessments = Assessment::whereIn('classcategory_id', $categoryIds)->orderBy('id')->get();
 
     $scores          = collect();
@@ -841,7 +861,7 @@ class StudentAssessmentController extends Controller
             $previousBroadsheet = Broadsheets::where('broadSheet_record_id', $broadsheetRecord->id)
                 ->where('term_id', $previousTermId)
                 ->first();
-            $bfValue = $previousBroadsheet ? ($previousBroadsheet->cum ?? 0) : 0;
+            $bfValue = $previousBroadsheet ? ($previousBroadsheet->cum ?? 0) : ($broadsheet->bf ?? 0);
         }
         $scoreData->bf = $bfValue;
 
@@ -886,6 +906,8 @@ class StudentAssessmentController extends Controller
         $totalObtained   += (float) $scoreData->total;
         $totalObtainable += 100;
     }
+
+    HybridSubjects::decorate($scores, $studentId, ...$hybridPeriod);
 
     $percentage = $totalObtainable > 0 ? round(($totalObtained / $totalObtainable) * 100, 1) : 0;
 

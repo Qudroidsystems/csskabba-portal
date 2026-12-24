@@ -91,6 +91,8 @@ class PromotionEvaluator
         }
 
         // ── Step 6: Run rule evaluation ───────────────────────────────────────
+        // A rule about a combined subject is judged on the hybrid that replaced it.
+        $rules         = HybridSubjects::mapRules($rules, $schoolclassid, $sessionid, $termid);
         $scoreMap      = $this->buildScoreMap($scores);
         $compulsoryIds = $this->getCompulsoryIds($schoolclassid, $termid, $sessionid);
         $ruleLogic     = $settings->rule_logic ?? 'grade_count';
@@ -582,6 +584,7 @@ class PromotionEvaluator
                 });
             })
             ->get(['subjectId', 'min_grade']);
+        $compulsoryRules = HybridSubjects::mapCompulsory($compulsoryRules, $schoolclassid, $sessionid, $termid);
 
         $failed = [];
         $detail = [];
@@ -638,7 +641,7 @@ class PromotionEvaluator
 
     private function getCompulsoryIds(int $schoolclassid, int $termid, int $sessionid): array
     {
-        return CompulsorySubjectClass::where('schoolclassid', $schoolclassid)
+        $ids = CompulsorySubjectClass::where('schoolclassid', $schoolclassid)
             ->where(function ($q) use ($termid, $sessionid) {
                 $q->where(function ($q2) use ($termid, $sessionid) {
                     $q2->where('termid', $termid)->where('sessionid', $sessionid);
@@ -649,8 +652,9 @@ class PromotionEvaluator
                 });
             })
             ->pluck('subjectId')
-            ->map(fn($id) => (string) $id)
             ->toArray();
+
+        return array_map('strval', HybridSubjects::mapSubjectIds($ids, $schoolclassid, $sessionid, $termid));
     }
 
     private function resolveRequiredAverage(PromotionSetting $settings, int $schoolclassid): ?float

@@ -20,6 +20,7 @@ use App\Http\Controllers\ClassTeacherController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\SportController;
 use App\Http\Controllers\CompulsorySubjectClassController;
+use App\Http\Controllers\HybridSubjectController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceUserMappingController;
 use App\Http\Controllers\ExamController;
@@ -329,6 +330,17 @@ Route::group(['middleware' => ['auth']], function () {
             Route::get('/assignments/{subjectClassId}', [SubjectClassController::class, 'assignments'])->name('subjectclass.assignments');
         });
         Route::resource('subjectclass', SubjectClassController::class);
+
+    // Hybrid subjects (two or more subjects combined into one on the report card)
+    Route::prefix('hybridsubject')->name('hybridsubject.')->controller(HybridSubjectController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{hybrid}', 'show')->name('show');
+        Route::put('/{hybrid}', 'update')->name('update');
+        Route::delete('/{hybrid}', 'destroy')->name('destroy');
+        Route::post('/{hybrid}/recalculate', 'recalculate')->name('recalculate');
+        Route::post('/{hybrid}/copy', 'copy')->name('copy');
+    });
         Route::resource('staff', StaffController::class);
 
         Route::prefix('subjectteacher')->group(function () {

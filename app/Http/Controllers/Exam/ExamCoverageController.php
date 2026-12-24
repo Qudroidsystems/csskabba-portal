@@ -236,6 +236,7 @@ class ExamCoverageController extends Controller
             ->leftJoin('schoolarm as arm', 'arm.id', '=', 'c.arm')
             ->when($currentSession, fn ($qq) => $qq->where('sjc.sessionid', $currentSession))
             ->when(!$canAll, fn ($qq) => $qq->where('st.staffid', $uid))
+            ->where('st.staffid', '<>', '0') // not hybrid subjects: nobody teaches them directly
             ->selectRaw("sjc.id as subjectclass_id, sjc.subjectid as subject_id, c.schoolclass as class_level,
                 TRIM(CONCAT(s.subject,' — ',c.schoolclass,' ',COALESCE(arm.arm,''))) as label")
             ->orderBy('label');

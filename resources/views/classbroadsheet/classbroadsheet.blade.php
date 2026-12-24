@@ -925,7 +925,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                         <th class="col-name-hdr cb-sticky-name">Student</th>
                         <th class="cbcol-position" style="width:80px; text-align:center;">Position</th>
                         @foreach ($subjects as $subject)
-                            <th class="cbcol-scores" style="min-width:120px; text-align:center;">{{ $subject->subject }}</th>
+                            <th class="cbcol-scores" style="min-width:120px; text-align:center;">{{ $subject->subject }}@if(!empty($subject->is_hybrid)) (Hybrid)@endif</th>
                         @endforeach
                         <th class="cbcol-summary" style="min-width:260px;">Summary</th>
                         <th class="cbcol-teacher" style="min-width:240px;">Teacher's Comment</th>
@@ -1238,7 +1238,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                                         $displayColor = $displayScore < 40 ? 'score-red' : ($displayScore < 50 ? 'score-amber' : ($gradeBasis === 'total' ? 'score-green' : 'score-purple'));
                                     @endphp
                                     <div style="background:#fff;border-radius:8px;padding:6px;text-align:center;border:1px solid var(--cb-border);">
-                                        <div style="font-size:9px;font-weight:700;color:var(--cb-muted);">{{ $subject->subject }}</div>
+                                        <div style="font-size:9px;font-weight:700;color:var(--cb-muted);">{{ $subject->subject }}@if(!empty($subject->is_hybrid)) (Hybrid)@endif</div>
                                         <div><span class="{{ $displayColor }}" style="font-weight:700;font-size:13px;">{{ $displayScore ? number_format($displayScore,1) : '—' }}</span></div>
                                         <div><span class="grade-badge g-{{ strtolower($displayGrade) }}">{{ $displayGrade }}</span></div>
                                     </div>

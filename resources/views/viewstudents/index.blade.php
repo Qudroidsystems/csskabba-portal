@@ -1761,7 +1761,7 @@ function showToast(message, type) {
 
             return `<tr>
                 <td>${i + 1}</td>
-                <td style="text-align:left;font-weight:600;">${escHtml(s.subject_name)}</td>
+                <td style="text-align:left;font-weight:600;">${escHtml(s.subject_name)}${s.hybrid ? ` <span class="badge bg-light text-dark border">Hybrid</span><div style="font-weight:400;font-size:11px;">${escHtml(s.hybrid.formula)}</div>` : ''}</td>
                 ${assessmentCells}
                 <td class="${sc(assessAvg)}">${assessAvg}</td>
                 <td class="${sc(s.total)}">${s.total ?? '—'}</td>

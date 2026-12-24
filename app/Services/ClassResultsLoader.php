@@ -73,11 +73,14 @@ class ClassResultsLoader
 
         $prevCumMap = $this->previousTermCums($studentIds, $sessionId, $termId);
 
+        HybridSubjects::syncClasses($classes->keys(), $sessionId, $termId);
+
         // ── Current-term broadsheets for every class at once ────────
         $broadsheets = Broadsheets::whereIn('broadsheet_records.student_id', $studentIds)
             ->where('broadsheets.term_id', $termId)
             ->where('broadsheet_records.session_id', $sessionId)
             ->whereIn('broadsheet_records.schoolclass_id', $classes->keys())
+            ->withoutHybridSources()
             ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
             ->join('subject', 'subject.id', '=', 'broadsheet_records.subject_id')
             ->select([
@@ -140,6 +143,8 @@ class ClassResultsLoader
                 'cum_grade'   => $cumGrade,
             ];
         }
+
+        $subjectsMap = HybridSubjects::broadsheetSubjects($subjectsMap, $classes->keys()->all(), $sessionId, $termId);
 
         // ── Assemble rows (same aggregates as assembleStudentRows) ──
         $rows = [];

@@ -1527,6 +1527,7 @@
                                     @can('View subjects')           <li class="nav-item"><a href="{{ route('subject.index') }}"               class="nav-link">Subject</a></li>                          @endcan
                                     @can('View subject-teacher')    <li class="nav-item"><a href="{{ route('subjectteacher.index') }}"         class="nav-link">Assign Subject Teacher</a></li>           @endcan
                                     @can('View subject-class')      <li class="nav-item"><a href="{{ route('subjectclass.index') }}"           class="nav-link">Assign Class Subject</a></li>             @endcan
+                                    @can('View subject-class')      <li class="nav-item"><a href="{{ route('hybridsubject.index') }}"          class="nav-link">Hybrid Subjects</a></li>                  @endcan
                                     @can('View compulsory-subject') <li class="nav-item"><a href="{{ route('compulsorysubjectclass.index') }}" class="nav-link">Assign Compulsory Subject to classes</a></li> @endcan
                                 </ul>
                             </div>
@@ -2417,6 +2418,7 @@
         {title:'Subjects',                              url:'{{ route("subject.index") }}',                                  icon:'mdi-book-open-variant',       category:'Subjects',            keywords:['subject','course','topic','list']},
         {title:'Assign Subject Teacher',                url:'{{ route("subjectteacher.index") }}',                           icon:'mdi-account-tie',             category:'Subjects',            keywords:['assign','subject','teacher','staff']},
         {title:'Assign Class Subject',                  url:'{{ route("subjectclass.index") }}',                             icon:'mdi-book-plus',               category:'Subjects',            keywords:['assign','class','subject','course']},
+        {title:'Hybrid Subjects',                       url:'{{ route("hybridsubject.index") }}',                            icon:'mdi-merge',                   category:'Subjects',            keywords:['hybrid','combine','merge','subject','prevocational']},
         {title:'Assign Compulsory Subjects',            url:'{{ route("compulsorysubjectclass.index") }}',                   icon:'mdi-book-lock',               category:'Subjects',            keywords:['compulsory','subject','class','assign','mandatory']},
 
         /* ── Vettings & Comments ── */
