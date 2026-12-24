@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class MockSubjectVettingController extends Controller
@@ -100,15 +101,24 @@ class MockSubjectVettingController extends Controller
                     'mock_subject_vettings.updated_at',
                 ]);
 
-            if ($request->filled('filter_term') && $request->input('filter_term') !== '') {
-                $query->where('mock_subject_vettings.termid', $request->input('filter_term'));
-            }
-            if ($request->filled('filter_session') && $request->input('filter_session') !== '') {
-                $query->where('mock_subject_vettings.sessionid', $request->input('filter_session'));
-            }
-            if ($request->filled('filter_status') && $request->input('filter_status') !== '') {
-                $query->where('mock_subject_vettings.status', $request->input('filter_status'));
-            }
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($query, $request, [
+                'vetting_user.name',
+                'teacher_user.name',
+                'subject.subject',
+                'subject.subject_code',
+                ListFilter::CLASS_LABEL,
+                'schoolterm.term',
+                'schoolsession.session',
+                'mock_subject_vettings.status',
+            ], [
+                'session' => 'mock_subject_vettings.sessionid',
+                'term' => 'mock_subject_vettings.termid',
+                'class' => 'subjectclass.schoolclassid',
+                'vetter' => 'mock_subject_vettings.userid',
+                'teacher' => 'subjectteacher.staffid',
+                'status' => 'mock_subject_vettings.status',
+            ]);
 
             return DataTables::of($query)
                 ->addIndexColumn()

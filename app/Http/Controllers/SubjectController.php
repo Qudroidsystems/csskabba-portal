@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SubjectController extends Controller
@@ -61,6 +62,18 @@ class SubjectController extends Controller
     {
         try {
             $subjects = Subject::select('subject.*');
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($subjects, $request, [
+                'subject.subject',
+                'subject.subject_code',
+                'subject.remark',
+            ], [
+                'usage' => function ($q, $v) {
+                    $inUse = DB::table('subjectteacher')->select('subjectid')->whereNotNull('subjectid');
+                    $v === 'assigned' ? $q->whereIn('subject.id', $inUse) : $q->whereNotIn('subject.id', $inUse);
+                },
+            ]);
 
             return DataTables::of($subjects)
                 ->addIndexColumn()

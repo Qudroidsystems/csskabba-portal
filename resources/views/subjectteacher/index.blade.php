@@ -391,6 +391,17 @@
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'subjectTeacherTable',
+                'placeholder' => 'Teacher, subject, code, term…',
+                'filters'     => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $schoolsessions->sortByDesc('session')->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $terms->sortBy('id')->pluck('term', 'id')],
+                    ['key' => 'subject', 'label' => 'Subject', 'all' => 'All subjects', 'options' => $subjects->sortBy('subject')->mapWithKeys(fn ($s) => [$s->id => trim($s->subject . ($s->subject_code ? ' (' . $s->subject_code . ')' : ''))])],
+                    ['key' => 'teacher', 'label' => 'Teacher', 'all' => 'All teachers', 'options' => $staffs->sortBy('name')->pluck('name', 'userid')],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table st-table w-100 mb-0" id="subjectTeacherTable">
                     <thead>

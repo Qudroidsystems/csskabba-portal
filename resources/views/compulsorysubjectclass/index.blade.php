@@ -464,6 +464,17 @@
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'compulsoryTable',
+                'placeholder' => 'Subject, code, class, term, grade…',
+                'filters'     => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $sessions->sortByDesc('session')->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $terms->sortBy('id')->pluck('term', 'id')],
+                    ['key' => 'class', 'label' => 'Class', 'all' => 'All classes', 'options' => $schoolclasses->mapWithKeys(fn ($c) => [$c->id => trim($c->schoolclass . ' ' . $c->arm)])->sort(SORT_NATURAL)],
+                    ['key' => 'subject', 'label' => 'Subject', 'all' => 'All subjects', 'options' => $filterSubjects],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table cs-table w-100 mb-0" id="compulsoryTable">
                     <thead>

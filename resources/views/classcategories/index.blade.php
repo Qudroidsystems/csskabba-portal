@@ -346,6 +346,14 @@
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'categoriesTable',
+                'placeholder' => 'Category or grade type…',
+                'filters'     => [
+                    ['key' => 'grade', 'label' => 'Grade type', 'all' => 'All grade types', 'options' => ['0' => 'Junior (A-F)', '1' => 'Senior (A1-F9)']],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table cc-table w-100 mb-0" id="categoriesTable">
                     <thead>

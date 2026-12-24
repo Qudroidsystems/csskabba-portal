@@ -76,13 +76,17 @@
                     <div class="col-lg-12">
                         <div class="card">
                             <div class="card-body">
+                                @include('partials.list-filters', [
+                                    'table'       => 'principalsCommentTable',
+                                    'placeholder' => 'Staff, class, term, session…',
+                                    'filters'     => [
+                                        ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $sessions->mapWithKeys(fn ($s) => [$s->session => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                                        ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $terms->pluck('term', 'term')],
+                                        ['key' => 'class', 'label' => 'Class', 'all' => 'All classes', 'options' => $schoolclasses->mapWithKeys(fn ($c) => [$c->id => trim($c->schoolclass . ' ' . $c->arm)])->sort(SORT_NATURAL)],
+                                        ['key' => 'staff', 'label' => 'Staff', 'all' => 'All staff', 'options' => $principalscomments->pluck('staffname', 'staffid')],
+                                    ],
+                                ])
                                 <div class="row g-3">
-                                    <div class="col-xxl-3">
-                                        <div class="search-box">
-                                            <input type="text" class="form-control search" id="searchInput" placeholder="Search assignments...">
-                                            <i class="ri-search-line search-icon"></i>
-                                        </div>
-                                    </div>
                                     <div class="col-xxl-3 ms-auto">
                                         <select class="form-select" id="entriesPerPage">
                                             <option value="10">10 per page</option>
@@ -309,11 +313,10 @@ document.addEventListener('DOMContentLoaded', function() {
     let filteredData = [...assignmentsData];
     let currentPage = 1;
     let entriesPerPage = 10;
-    let searchTerm = '';
 
     // DOM Elements
     const tableBody = document.getElementById('assignmentsTableBody');
-    const searchInput = document.getElementById('searchInput');
+    const filterBar = document.getElementById('lf-principalsCommentTable');
     const entriesSelect = document.getElementById('entriesPerPage');
     const totalRecordsSpan = document.getElementById('total-records');
     const paginationInfo = document.getElementById('paginationInfo');
@@ -322,11 +325,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize
     updateTable();
 
-    // Search functionality
-    searchInput.addEventListener('input', function() {
-        searchTerm = this.value.toLowerCase();
+    // Search and filter bar (partials/list-filters)
+    $(filterBar).on('listfilter:change', function() {
         currentPage = 1;
-        filterData();
         updateTable();
     });
 
@@ -337,21 +338,20 @@ document.addEventListener('DOMContentLoaded', function() {
         updateTable();
     });
 
-    // Filter data based on search term
+    // Every word must be found, in any order, and every chosen dropdown must match
     function filterData() {
-        if (!searchTerm) {
-            filteredData = [...assignmentsData];
-            return;
-        }
-        
-        filteredData = assignmentsData.filter(assignment => {
-            return (
-                assignment.staffname.toLowerCase().includes(searchTerm) ||
-                assignment.sclass.toLowerCase().includes(searchTerm) ||
-                (assignment.schoolarm && assignment.schoolarm.toLowerCase().includes(searchTerm)) ||
-                assignment.session_name.toLowerCase().includes(searchTerm) ||
-                assignment.term_name.toLowerCase().includes(searchTerm)
-            );
+        const words = filterBar.querySelector('.lf-search').value.toLowerCase().trim().split(/\s+/);
+        const chosen = {};
+        filterBar.querySelectorAll('.lf-select').forEach(el => { chosen[el.dataset.key] = el.value; });
+
+        filteredData = assignmentsData.filter(a => {
+            const arm = a.schoolarm || '';
+            const haystack = [a.staffname, a.sclass, arm, a.sclass + arm, a.session_name, a.term_name].join(' ').toLowerCase();
+            return words.every(word => haystack.includes(word))
+                && (!chosen.session || a.session_name === chosen.session)
+                && (!chosen.term || a.term_name === chosen.term)
+                && (!chosen.class || String(a.schoolclassid) === chosen.class)
+                && (!chosen.staff || String(a.staffid) === chosen.staff);
         });
     }
 

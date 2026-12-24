@@ -303,7 +303,7 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; }
                 <label class="p-form-label">Search</label>
                 <div class="p-input-icon-wrap">
                     <i class="bi bi-search p-input-icon"></i>
-                    <input type="text" id="liveSearch" class="p-input" placeholder="Name, admission no…">
+                    <input type="text" id="liveSearch" class="p-input" placeholder="Name, admission no, class…">
                 </div>
             </div>
             <div class="col-md-2">

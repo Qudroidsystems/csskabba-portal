@@ -307,6 +307,11 @@ textarea.form-control { resize:vertical; min-height:80px; }
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'armsTable',
+                'placeholder' => 'Arm or description…',
+            ])
+
             <div class="table-responsive">
                 <table class="table sa-table w-100 mb-0" id="armsTable">
                     <thead>

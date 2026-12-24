@@ -118,34 +118,19 @@
         <p>Assign staff to vet mock scoresheets across terms and sessions.</p>
     </div>
 
-    {{-- Filters --}}
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-5">
-                    <label class="form-label"><i class="ri-calendar-line me-1"></i>Term</label>
-                    <select class="form-select" id="filter-term">
-                        <option value="">All Terms</option>
-                        @foreach ($terms as $t)
-                            <option value="{{ $t->id }}">{{ $t->term }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-5">
-                    <label class="form-label"><i class="ri-calendar-event-line me-1"></i>Session</label>
-                    <select class="form-select" id="filter-session">
-                        <option value="">All Sessions</option>
-                        @foreach ($sessions as $s)
-                            <option value="{{ $s->id }}">{{ $s->session }}{{ $s->status == 'Current' ? ' (Current)' : '' }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-secondary w-100" id="reset-filters"><i class="ri-refresh-line me-1"></i>Reset</button>
-                </div>
-            </div>
-        </div>
-    </div>
+    {{-- Search and filters --}}
+    @include('partials.list-filters', [
+        'table'       => 'svTable',
+        'placeholder' => 'Vetter, teacher, subject, class…',
+        'filters'     => [
+            ['key' => 'session', 'id' => 'filter-session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $sessions->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+            ['key' => 'term', 'id' => 'filter-term', 'label' => 'Term', 'all' => 'All terms', 'options' => $terms->sortBy('id')->pluck('term', 'id')],
+            ['key' => 'class', 'label' => 'Class', 'all' => 'All classes', 'options' => $schoolclasses->sortBy('label', SORT_NATURAL)->pluck('label', 'id')],
+            ['key' => 'vetter', 'label' => 'Vetting staff', 'all' => 'All vetting staff', 'options' => $staff->pluck('name', 'id')],
+            ['key' => 'teacher', 'label' => 'Subject teacher', 'all' => 'All teachers', 'options' => $staff->pluck('name', 'id')],
+            ['key' => 'status', 'id' => 'filter-status', 'label' => 'Status', 'all' => 'All statuses', 'options' => ['pending' => 'Pending', 'completed' => 'Completed', 'rejected' => 'Rejected']],
+        ],
+    ])
 
     {{-- Stat cards --}}
     <div class="row g-3 mb-4">
@@ -470,10 +455,6 @@ $(document).ready(function () {
         ajax: {
             url: '{{ route("mocksubjectvetting.data") }}',
             type: 'GET',
-            data: function (d) {
-                d.filter_term    = $('#filter-term').val();
-                d.filter_session = $('#filter-session').val();
-            },
             error: function (xhr) {
                 console.error('DataTables error:', xhr.status, xhr.responseText);
                 toast('error', 'Load Error', 'Failed to load assignments. Please refresh.');
@@ -530,22 +511,16 @@ $(document).ready(function () {
     }
     loadStats();
 
-    $('#filter-term, #filter-session').on('change', function () { table.ajax.reload(); loadStats(); });
-    $('#reset-filters').on('click', function () {
-        $('#filter-term').val('');
-        $('#filter-session').val('');
-        table.ajax.reload(); loadStats();
-    });
+    $('#lf-svTable').on('listfilter:change', loadStats);
 
+    // The stat cards and the Status dropdown are the same filter
     $('.stat-card').on('click', function () {
         const status = $(this).data('status');
-        $('.stat-card').removeClass('active-stat');
-        $(this).addClass('active-stat');
-        if (status === 'all') {
-            table.column(9).search('').draw();
-        } else {
-            table.column(9).search(status, true, false).draw();
-        }
+        $('#filter-status').val(status === 'all' ? '' : status).trigger('change');
+    });
+    $('#lf-svTable').on('listfilter:change', function () {
+        const status = $('#filter-status').val();
+        $('.stat-card').removeClass('active-stat').filter('[data-status="' + status + '"]').addClass('active-stat');
     });
 
     function bindCB() { $('.row-checkbox').off('change').on('change', updBulk); }

@@ -214,6 +214,18 @@
                 <span id="bulkCount">0</span> assignment(s) selected
                 <button class="btn btn-sm btn-danger ms-auto" id="bulkDeleteBtn2"><i class="ri-delete-bin-line me-1"></i>Delete Selected</button>
             </div>
+            @include('partials.list-filters', [
+                'table'       => 'subjectClassTable',
+                'placeholder' => 'Teacher, subject, class, term…',
+                'filters'     => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $filterSessions->sortByDesc('session')->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $filterTerms->sortBy('id')->pluck('term', 'id')],
+                    ['key' => 'class', 'label' => 'Class', 'all' => 'All classes', 'options' => $schoolclasses->mapWithKeys(fn ($c) => [$c->id => trim($c->schoolclass . ' ' . $c->arm)])->sort(SORT_NATURAL)],
+                    ['key' => 'subject', 'label' => 'Subject', 'all' => 'All subjects', 'options' => $subjectteacher->whereNotNull('subjectid')->sortBy('subject')->mapWithKeys(fn ($s) => [$s->subjectid => trim($s->subject . ($s->subjectcode ? ' (' . $s->subjectcode . ')' : ''))])],
+                    ['key' => 'teacher', 'label' => 'Teacher', 'all' => 'All teachers', 'options' => $subjectteacher->whereNotNull('teachername')->sortBy('teachername')->pluck('teachername', 'subtid')],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table sc-table w-100 mb-0" id="subjectClassTable">
                     <thead>

@@ -369,6 +369,17 @@
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'classTeachersTable',
+                'placeholder' => 'Teacher, class, term, session…',
+                'filters'     => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $schoolsessions->sortByDesc('session')->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $schoolterms->sortBy('id')->pluck('term', 'id')],
+                    ['key' => 'class', 'label' => 'Class', 'all' => 'All classes', 'options' => $schoolclass->mapWithKeys(fn ($c) => [$c->id => trim($c->schoolclass . ' ' . $c->schoolarm)])->sort(SORT_NATURAL)],
+                    ['key' => 'teacher', 'label' => 'Teacher', 'all' => 'All teachers', 'options' => $subjectteachers->sortBy('name')->pluck('name', 'userid')],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table ct-table w-100 mb-0" id="classTeachersTable">
                     <thead>

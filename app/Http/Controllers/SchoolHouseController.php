@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SchoolHouseController extends Controller
@@ -72,6 +73,19 @@ class SchoolHouseController extends Controller
                     'schoolhouses.created_at',
                     'schoolhouses.updated_at'
                 ]);
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($houses, $request, [
+                'schoolhouses.house',
+                'schoolhouses.housecolour',
+                'users.name',
+                'schoolterm.term',
+                'schoolsession.session',
+            ], [
+                'session' => 'schoolhouses.sessionid',
+                'term' => 'schoolhouses.termid',
+                'staff' => 'schoolhouses.housemasterid',
+            ]);
 
             return DataTables::of($houses)
                 ->addIndexColumn()

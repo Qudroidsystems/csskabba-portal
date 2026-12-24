@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SchoolClassController extends Controller
@@ -75,6 +76,22 @@ public function data(Request $request)
                 'schoolclass.updated_at'
             )
             ->groupBy('schoolclass.id', 'schoolclass.schoolclass', 'schoolarm.arm', 'schoolclass.arm', 'schoolclass.classcategoryid', 'schoolclass.created_at', 'schoolclass.updated_at');
+
+        // Search and filter bar (partials/list-filters). A class can have several
+        // categories, so look them up on the side: filtering the joined rows would
+        // drop the class's other categories from the list and the edit form.
+        $categoryNames = "(SELECT GROUP_CONCAT(cc.category SEPARATOR ' ') FROM schoolclass_classcategory scc"
+            . ' JOIN classcategories cc ON cc.id = scc.classcategory_id WHERE scc.schoolclass_id = schoolclass.id)';
+
+        ListFilter::apply($classes, $request, [
+            ListFilter::CLASS_LABEL,
+            $categoryNames,
+        ], [
+            'arm' => 'schoolclass.arm',
+            'category' => fn ($q, $v) => $q->whereIn('schoolclass.id', DB::table('schoolclass_classcategory')
+                ->select('schoolclass_id')
+                ->where('classcategory_id', $v)),
+        ]);
 
         return DataTables::of($classes)
             ->addIndexColumn()

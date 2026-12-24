@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SubjectTeacherController extends Controller
@@ -105,6 +106,20 @@ class SubjectTeacherController extends Controller
                     'schoolsession.session',
                 ])
                 ->orderByDesc(DB::raw('MAX(subjectteacher.created_at)'));
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($subjectteacher, $request, [
+                'users.name',
+                'subject.subject',
+                'subject.subject_code',
+                'schoolterm.term',
+                'schoolsession.session',
+            ], [
+                'session' => 'subjectteacher.sessionid',
+                'term' => 'subjectteacher.termid',
+                'subject' => 'subjectteacher.subjectid',
+                'teacher' => 'subjectteacher.staffid',
+            ]);
 
             return DataTables::of($subjectteacher)
                 ->addIndexColumn()

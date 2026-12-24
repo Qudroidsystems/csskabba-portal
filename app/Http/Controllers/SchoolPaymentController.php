@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use PDF;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SchoolPaymentController extends Controller
@@ -210,15 +211,16 @@ class SchoolPaymentController extends Controller
 
         return DataTables::of($query)
             ->filter(function ($q) use ($request) {
-                if ($search = $request->input('search.value')) {
+                $search = trim((string) $request->input('search.value'));
+                if ($search !== '') {
                     $q->where(function ($qq) use ($search) {
-                        $qq->where('studentRegistration.firstname', 'like', "%{$search}%")
-                            ->orWhere('studentRegistration.lastname', 'like', "%{$search}%")
-                            ->orWhere('studentRegistration.admissionNo', 'like', "%{$search}%")
-                            ->orWhere('studentRegistration.othername', 'like', "%{$search}%")
-                            ->orWhere('schoolclass.schoolclass', 'like', "%{$search}%")
-                            ->orWhere(DB::raw("CONCAT(schoolclass.schoolclass, ' ', COALESCE(schoolarm.arm, ''))"), 'like', "%{$search}%")
-                            ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
+                        $qq->where(fn ($w) => ListFilter::search($w, $search, [
+                            'studentRegistration.firstname',
+                            'studentRegistration.lastname',
+                            'studentRegistration.othername',
+                            'studentRegistration.admissionNo',
+                            ListFilter::CLASS_LABEL,
+                        ]))->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                     });
                 }
                 if ($class = $request->input('class_filter')) {

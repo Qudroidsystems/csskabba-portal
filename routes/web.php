@@ -18,6 +18,7 @@ use App\Http\Controllers\ClasscategoryController;
 use App\Http\Controllers\ClassOperationController;
 use App\Http\Controllers\ClassTeacherController;
 use App\Http\Controllers\ClubController;
+use App\Http\Controllers\SportController;
 use App\Http\Controllers\CompulsorySubjectClassController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceUserMappingController;

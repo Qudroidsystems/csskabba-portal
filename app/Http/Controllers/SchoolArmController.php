@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Schoolarm;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SchoolArmController extends Controller
@@ -43,6 +44,12 @@ class SchoolArmController extends Controller
     {
         try {
             $arms = Schoolarm::select('schoolarm.*');
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($arms, $request, [
+                'schoolarm.arm',
+                'schoolarm.description',
+            ]);
 
             return DataTables::of($arms)
                 ->addIndexColumn()

@@ -307,6 +307,16 @@ textarea.form-control { resize:vertical; min-height:80px; }
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'clubsTable',
+                'placeholder' => 'Club, description, patron…',
+                'filters'     => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $schoolsession->sortByDesc('session')->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $schoolterm->sortBy('id')->pluck('term', 'id')],
+                    ['key' => 'staff', 'label' => 'Patron', 'all' => 'All patrons', 'options' => $staff->sortBy('name')->pluck('name', 'userid')],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table club-table w-100 mb-0" id="clubsTable">
                     <thead>

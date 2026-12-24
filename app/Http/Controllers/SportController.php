@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SportController extends Controller
@@ -72,6 +73,19 @@ class SportController extends Controller
                     'sports.created_at',
                     'sports.updated_at'
                 ]);
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($sports, $request, [
+                'sports.sport',
+                'sports.description',
+                'users.name',
+                'schoolterm.term',
+                'schoolsession.session',
+            ], [
+                'session' => 'sports.sessionid',
+                'term' => 'sports.termid',
+                'staff' => 'sports.coachid',
+            ]);
 
             return DataTables::of($sports)
                 ->addIndexColumn()

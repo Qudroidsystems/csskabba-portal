@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SubjectClassController extends Controller
@@ -75,7 +76,7 @@ class SubjectClassController extends Controller
                     SubjectTeacher::query()->select('sessionid')->distinct()
                 )
                 ->orderBy('session', 'asc')
-                ->get(['id', 'session']);
+                ->get(['id', 'session', 'status']);
 
             $filterTerms = Schoolterm::whereIn(
                     'id',
@@ -177,6 +178,22 @@ class SubjectClassController extends Controller
                     }
                 }
             }
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($query, $request, [
+                'users.name',
+                'subject.subject',
+                'subject.subject_code',
+                ListFilter::CLASS_LABEL,
+                'schoolterm.term',
+                'schoolsession.session',
+            ], [
+                'session' => 'subjectteacher.sessionid',
+                'term' => 'subjectteacher.termid',
+                'class' => 'subjectclass.schoolclassid',
+                'subject' => 'subjectteacher.subjectid',
+                'teacher' => 'subjectteacher.staffid',
+            ]);
 
             return DataTables::of($query)
                 ->addIndexColumn()

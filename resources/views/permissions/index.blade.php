@@ -55,7 +55,14 @@ use Spatie\Permission\Models\Role;
                     <div class="col-lg-12">
                         <div class="card">
                             <div class="card-body">
-                                
+                                <div class="row g-3">
+                                    <div class="col-lg-5">
+                                        <div class="search-box">
+                                            <input type="text" class="form-control" id="permissionSearch" autocomplete="off" placeholder="Permission, title, role…">
+                                            <i class="ri-search-line search-icon"></i>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -66,7 +73,7 @@ use Spatie\Permission\Models\Role;
                         <div class="card">
                             <div class="card-header d-flex align-items-center">
                                 <div class="flex-grow-1">
-                                    <h5 class="card-title mb-0">Permissions <span class="badge bg-dark-subtle text-dark ms-1"></span></h5>
+                                    <h5 class="card-title mb-0">Permissions <span class="badge bg-dark-subtle text-dark ms-1" id="permissionCount">{{ $data->count() }}</span></h5>
                                 </div>
                                
                             </div>
@@ -171,4 +178,27 @@ use Spatie\Permission\Models\Role;
     <script src="{{ asset('theme/layouts/assets/js/sweetalert2.min.js') }}"></script>
     <script src="{{ asset('js/user-list.init.js') }}"></script> --}}
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('permissionSearch');
+    const tbody = document.querySelector('#userList tbody');
+    const rows  = Array.from(tbody.querySelectorAll('tr')).filter(row => row.querySelector('td.name'));
+    const texts = rows.map(row => row.textContent.toLowerCase());
+    const empty = document.createElement('tr');
+    empty.innerHTML = '<td colspan="4" class="text-center text-muted py-4">No matching permissions</td>';
+
+    input.addEventListener('input', function () {
+        const words = this.value.toLowerCase().trim().split(/\s+/);
+        let shown = 0;
+        rows.forEach(function (row, i) {
+            const match = words.every(word => texts[i].includes(word));
+            row.style.display = match ? '' : 'none';
+            if (match) shown++;
+        });
+        document.getElementById('permissionCount').textContent = shown;
+        shown || !rows.length ? empty.remove() : tbody.appendChild(empty);
+    });
+});
+</script>
 @endsection

@@ -406,7 +406,7 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; }
                 <label class="u-form-label">Search</label>
                 <div class="u-input-icon-wrap">
                     <i class="bi bi-search u-input-icon"></i>
-                    <input type="text" id="liveSearch" class="u-input" placeholder="Name, email…">
+                    <input type="text" id="liveSearch" class="u-input" placeholder="Name, email, role…">
                 </div>
             </div>
             <div class="col-md-3">
@@ -946,7 +946,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const name = row.dataset.name || '';
             const rEmail = row.dataset.email || '';
             const roles = row.dataset.roles || '';
-            const matchSearch = !search || name.includes(search) || rEmail.includes(search);
+            // Every word must be found, in any order: "doe john", "john teacher"
+            const haystack = name + ' ' + rEmail + ' ' + roles;
+            const matchSearch = search.split(/\s+/).every(word => haystack.includes(word));
             const matchRole = !role || roles.split(',').some(r => r.trim() === role) || (role === 'no role' && !roles.trim());
             const matchEmail = !email || rEmail === email;
             const visible = matchSearch && matchRole && matchEmail;

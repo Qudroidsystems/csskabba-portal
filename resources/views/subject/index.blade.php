@@ -402,6 +402,14 @@
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'subjectsTable',
+                'placeholder' => 'Subject, code, remark…',
+                'filters'     => [
+                    ['key' => 'usage', 'label' => 'Teachers', 'all' => 'All subjects', 'options' => ['assigned' => 'Has a teacher', 'unassigned' => 'No teacher yet']],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table sub-table w-100 mb-0" id="subjectsTable">
                     <thead>

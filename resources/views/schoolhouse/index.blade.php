@@ -307,6 +307,16 @@
                 </button>
             </div>
 
+            @include('partials.list-filters', [
+                'table'       => 'housesTable',
+                'placeholder' => 'House, colour, house master…',
+                'filters'     => [
+                    ['key' => 'session', 'label' => 'Session', 'all' => 'All sessions', 'options' => $schoolsession->sortByDesc('session')->mapWithKeys(fn ($s) => [$s->id => $s->session . ($s->status === 'Current' ? ' (current)' : '')])],
+                    ['key' => 'term', 'label' => 'Term', 'all' => 'All terms', 'options' => $schoolterm->sortBy('id')->pluck('term', 'id')],
+                    ['key' => 'staff', 'label' => 'House master', 'all' => 'All house masters', 'options' => $staff->sortBy('name')->pluck('name', 'userid')],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table sh-table w-100 mb-0" id="housesTable">
                     <thead>

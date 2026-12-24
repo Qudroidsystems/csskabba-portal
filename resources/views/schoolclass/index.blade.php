@@ -114,6 +114,15 @@
                 <span id="bulkCount">0</span> class(es) selected
                 <button class="btn btn-sm btn-danger ms-auto" id="bulkDeleteBtn2"><i class="ri-delete-bin-line me-1"></i>Delete Selected</button>
             </div>
+            @include('partials.list-filters', [
+                'table'       => 'schoolClassesTable',
+                'placeholder' => 'Class, arm, category…',
+                'filters'     => [
+                    ['key' => 'arm', 'label' => 'Arm', 'all' => 'All arms', 'options' => $arms->sortBy('arm')->pluck('arm', 'id')],
+                    ['key' => 'category', 'label' => 'Category', 'all' => 'All categories', 'options' => $classcategories->sortBy('category')->pluck('category', 'id')],
+                ],
+            ])
+
             <div class="table-responsive">
                 <table class="table sc-table w-100 mb-0" id="schoolClassesTable">
                     <thead>

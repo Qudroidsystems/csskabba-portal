@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class SubjectVettingController extends Controller
@@ -103,46 +104,30 @@ class SubjectVettingController extends Controller
                     'subject_vettings.updated_at',
                 ]);
 
-            // Optional server-side filters (passed via DataTable ajax data)
-            if ($request->filled('filter_term') && $request->input('filter_term') !== '') {
-                $query->where('subject_vettings.termid', $request->input('filter_term'));
-            }
-            if ($request->filled('filter_session') && $request->input('filter_session') !== '') {
-                $query->where('subject_vettings.sessionid', $request->input('filter_session'));
-            }
-            if ($request->filled('filter_status') && $request->input('filter_status') !== '') {
-                $query->where('subject_vettings.status', $request->input('filter_status'));
-            }
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($query, $request, [
+                'vetting_user.name',
+                'teacher_user.name',
+                'subject.subject',
+                'subject.subject_code',
+                ListFilter::CLASS_LABEL,
+                'schoolterm.term',
+                'schoolsession.session',
+                'subject_vettings.status',
+            ], [
+                'session' => 'subject_vettings.sessionid',
+                'term' => 'subject_vettings.termid',
+                'class' => 'subjectclass.schoolclassid',
+                'vetter' => 'subject_vettings.userid',
+                'teacher' => 'subjectteacher.staffid',
+                'status' => 'subject_vettings.status',
+            ]);
 
             // Newest first by default (no column in the table is sortable).
             $query->orderByDesc('subject_vettings.updated_at')->orderByDesc('subject_vettings.id');
 
-            $searchTerm = trim((string) data_get($request->input('search'), 'value', ''));
-
             return DataTables::of($query)
                 ->addIndexColumn()
-
-                // Global search: every word must match at least one field, so
-                // "jss1 maths john" or "first 2025 pending" both work.
-                ->filter(function ($query) use ($searchTerm) {
-                    $words = array_slice(preg_split('/\s+/', $searchTerm, -1, PREG_SPLIT_NO_EMPTY), 0, 6);
-                    foreach ($words as $word) {
-                        $like = '%' . addcslashes($word, '%_\\') . '%';
-                        $query->where(function ($q) use ($like) {
-                            $q->where('vetting_user.name', 'LIKE', $like)
-                              ->orWhere('teacher_user.name', 'LIKE', $like)
-                              ->orWhere('subject.subject', 'LIKE', $like)
-                              ->orWhere('subject.subject_code', 'LIKE', $like)
-                              ->orWhere('schoolclass.schoolclass', 'LIKE', $like)
-                              ->orWhere('schoolarm.arm', 'LIKE', $like)
-                              ->orWhere('schoolterm.term', 'LIKE', $like)
-                              ->orWhere('schoolsession.session', 'LIKE', $like)
-                              ->orWhere('subject_vettings.status', 'LIKE', $like)
-                              ->orWhereRaw('CONCAT(schoolclass.schoolclass, schoolarm.arm) LIKE ?', [$like])
-                              ->orWhereRaw("CONCAT(schoolclass.schoolclass, ' ', schoolarm.arm) LIKE ?", [$like]);
-                        });
-                    }
-                }, false)
 
                 ->filterColumn('vetting_username', function ($query, $keyword) {
                     $query->where('vetting_user.name', 'LIKE', "%{$keyword}%");

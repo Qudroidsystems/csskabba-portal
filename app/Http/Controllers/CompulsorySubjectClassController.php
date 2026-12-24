@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class CompulsorySubjectClassController extends Controller
@@ -46,8 +47,15 @@ class CompulsorySubjectClassController extends Controller
                 ->get()
                 ->keyBy('classid');
 
+            // Subjects that have at least one rule, for the filter bar
+            $filterSubjects = DB::table('subject')
+                ->whereIn('id', CompulsorySubjectClass::query()->select('subjectId'))
+                ->orderBy('subject')
+                ->pluck('subject', 'id');
+
             return view('compulsorysubjectclass.index')
                 ->with('schoolclasses', $schoolclasses)
+                ->with('filterSubjects', $filterSubjects)
                 ->with('terms', $terms)
                 ->with('sessions', $sessions)
                 ->with('classPassAverages', $classPassAverages)
@@ -87,6 +95,21 @@ class CompulsorySubjectClassController extends Controller
                     'compulsory_subject_classes.created_at',
                     'compulsory_subject_classes.updated_at',
                 ]);
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($compulsorysubjectclasses, $request, [
+                'subject.subject',
+                'subject.subject_code',
+                ListFilter::CLASS_LABEL,
+                "COALESCE(schoolterm.term, 'All Terms')",
+                "COALESCE(schoolsession.session, 'Any Session')",
+                'compulsory_subject_classes.min_grade',
+            ], [
+                'session' => fn ($q, $v) => $q->where(fn ($w) => $w->where('compulsory_subject_classes.sessionid', $v)->orWhereNull('compulsory_subject_classes.sessionid')),
+                'term' => fn ($q, $v) => $q->where(fn ($w) => $w->where('compulsory_subject_classes.termid', $v)->orWhereNull('compulsory_subject_classes.termid')),
+                'class' => 'compulsory_subject_classes.schoolclassid',
+                'subject' => 'compulsory_subject_classes.subjectId',
+            ]);
 
             return DataTables::of($compulsorysubjectclasses)
                 ->addIndexColumn()

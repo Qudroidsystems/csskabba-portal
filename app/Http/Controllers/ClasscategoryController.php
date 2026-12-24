@@ -8,6 +8,7 @@ use App\Models\Classcategory;
 use App\Models\SubAssessment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class ClasscategoryController extends Controller
@@ -46,6 +47,14 @@ class ClasscategoryController extends Controller
         try {
             $categories = Classcategory::with(['assessments.subAssessments'])
                 ->select('classcategories.*');
+
+            // Search and filter bar (partials/list-filters)
+            ListFilter::apply($categories, $request, [
+                'classcategories.category',
+                "CASE WHEN classcategories.is_senior = 1 THEN 'Senior (A1-F9)' ELSE 'Junior (A-F)' END",
+            ], [
+                'grade' => 'classcategories.is_senior',
+            ]);
 
             return DataTables::of($categories)
                 ->addIndexColumn()

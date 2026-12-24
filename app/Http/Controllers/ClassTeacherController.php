@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use App\Support\ListFilter;
 use Yajra\DataTables\Facades\DataTables;
 
 class ClassTeacherController extends Controller
@@ -75,6 +76,19 @@ class ClassTeacherController extends Controller
                 'schoolsession.session   as session',
                 'classteacher.updated_at as updated_at',
             ]);
+
+        // Search and filter bar (partials/list-filters)
+        ListFilter::apply($assignments, $request, [
+            'users.name',
+            ListFilter::CLASS_LABEL,
+            'schoolterm.term',
+            'schoolsession.session',
+        ], [
+            'session' => 'classteacher.sessionid',
+            'term' => 'classteacher.termid',
+            'class' => 'classteacher.schoolclassid',
+            'teacher' => 'classteacher.staffid',
+        ]);
 
         return DataTables::of($assignments)
             ->addIndexColumn()
