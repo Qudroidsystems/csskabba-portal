@@ -643,6 +643,9 @@ $(document).ready(function () {
         return `${baseUrl}/subjectscoresheet-mock/${s.schoolclassid}/${s.subjectclassid}/${s.userid}/${s.termid}/${s.session_id}`;
     }
 
+    // Also shown without the permission while there is someone to remove
+    const mayShare = @json(auth()->user()->can('Request score-delegations'));
+
     // ── Whose subject it is, or who else may enter its scores ────
     function sharedRow(s) {
         if (s.shared_by) {
@@ -650,7 +653,7 @@ $(document).ready(function () {
         }
         const people = s.shared_with || [];
         if (!people.length) return '';
-        return `<div class="mt-1"><span class="subject-badge badge-shared"><i class="ri-user-shared-line me-1"></i>Shared with ${escHtml(people.map(p => p.name).join(', '))}</span></div>`;
+        return `<div class="mt-1"><span class="subject-badge badge-shared"><i class="ri-user-shared-line me-1"></i>Shared with ${escHtml(people.map(p => p.name + (p.pending ? ' (waiting for approval)' : '')).join(', '))}</span></div>`;
     }
 
     // ── Build one grid card HTML ─────────────────────────────────
@@ -703,7 +706,7 @@ $(document).ready(function () {
                 <a href="${mUrl}" class="btn-action btn-mock">
                     <i class="ri-flask-line me-1"></i>${s.broadsheet_mock_exists ? 'View Mock' : 'Enter Mock'}
                 </a>
-                ${s.shared_by ? '' : `<button type="button" class="btn-action btn-share" data-id="${s.subjectclassid}">
+                ${s.shared_by || !(mayShare || (s.shared_with || []).length) ? '' : `<button type="button" class="btn-action btn-share" data-id="${s.subjectclassid}">
                     <i class="ri-user-shared-line me-1"></i>Share
                 </button>`}
             </div>
@@ -740,7 +743,7 @@ $(document).ready(function () {
                 <div class="d-flex gap-1">
                     <a href="${tUrl}" class="btn btn-sm ${tBtnClass}" title="${s.broadsheet_exists ? 'View Terminal' : 'Enter Terminal'}"><i class="ri-file-list-line"></i></a>
                     <a href="${mUrl}" class="btn btn-sm ${mBtnClass}" title="${s.broadsheet_mock_exists ? 'View Mock' : 'Enter Mock'}"><i class="ri-flask-line"></i></a>
-                    ${s.shared_by ? '' : `<button type="button" class="btn btn-sm btn-share" data-id="${s.subjectclassid}" title="Share score entry"><i class="ri-user-shared-line"></i></button>`}
+                    ${s.shared_by || !(mayShare || (s.shared_with || []).length) ? '' : `<button type="button" class="btn btn-sm btn-share" data-id="${s.subjectclassid}" title="Share score entry"><i class="ri-user-shared-line"></i></button>`}
                 </div>
             </td>
         </tr>`;

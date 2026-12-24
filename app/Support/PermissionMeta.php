@@ -52,6 +52,11 @@ class PermissionMeta
         'Release salary payments'   => ['Release','Release staff salary payments — the money is sent.'],
         'Manage payment gateways'   => ['Manage', 'Configure the payment gateways (Paystack, OPay).'],
         'Close accounting period'   => ['Close',  'Lock the accounting books up to a date.'],
+        'View score-delegations'    => ['View',   'See who enters scores for other subject teachers, and who asked.'],
+        'Approve score-delegations' => ['Approve','Approve or decline teachers\' requests to share score entry.'],
+        'Create score-delegations'  => ['Create', 'Share any teacher\'s score entry with another staff member. Needs approval unless this role can also approve.'],
+        'Delete score-delegations'  => ['Remove', 'Stop anyone entering scores for another teacher.'],
+        'Request score-delegations' => ['Submit', 'For teachers: ask for another staff member to enter scores for their own subjects.'],
         'Post journal entries'      => ['Post',   'Post entries directly into the general ledger.'],
     ];
 

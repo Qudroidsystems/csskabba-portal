@@ -1,4 +1,5 @@
-{{-- "Share score entry": lets a subject teacher give a colleague permission to enter scores.
+{{-- "Share score entry": lets a subject teacher ask for a colleague to enter their scores.
+     An admin approves it, unless the teacher may approve too.
      Uses window.ResultRoom, set up in myresultroom/index.blade.php. --}}
 <div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -11,10 +12,11 @@
                 <p class="text-muted small mb-3">
                     Let another member of staff enter scores for your subject, for example a part-time or temporary teacher.
                     The subject stays yours, and the permission covers this term only.
+                    @cannot('Approve score-delegations') An admin must approve it before they can start. @endcannot
                 </p>
 
                 <div id="shareCurrentWrap" class="mb-3">
-                    <label class="filter-label">Can enter scores now for <span id="shareSubjectName"></span></label>
+                    <label class="filter-label">People for <span id="shareSubjectName"></span></label>
                     <ul class="list-group" id="shareCurrent"></ul>
                 </div>
 
@@ -35,7 +37,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                <button type="submit" form="shareForm" class="btn btn-primary" id="shareSubmit">Give permission</button>
+                <button type="submit" form="shareForm" class="btn btn-primary" id="shareSubmit">{{ $submit = auth()->user()->can('Approve score-delegations') ? 'Give permission' : 'Send for approval' }}</button>
             </div>
         </div>
     </div>
@@ -71,7 +73,7 @@ $(document).ready(function () {
         $('#shareCurrentWrap').toggleClass('d-none', people.length === 0);
         $('#shareCurrent').html(people.map(p => `
             <li class="list-group-item d-flex justify-content-between align-items-center py-2">
-                <span>${esc(p.name)}${p.expires_on ? `<small class="text-muted d-block">Until ${esc(p.expires_on)}</small>` : ''}</span>
+                <span>${esc(p.name)}${p.expires_on ? `<small class="text-muted d-block">Until ${esc(p.expires_on)}</small>` : ''}${p.pending ? '<small class="text-warning-emphasis d-block">Waiting for admin approval</small>' : ''}</span>
                 <button type="button" class="btn btn-sm btn-outline-danger share-remove" data-id="${p.id}">Remove</button>
             </li>`).join(''));
     }
@@ -151,9 +153,9 @@ $(document).ready(function () {
             staff = null;
             $('#shareStaffSearch').val('');
             $('.share-staff').removeClass('active');
-            room.toast('success', 'Permission given', esc(res.message));
+            room.toast('success', 'Saved', esc(res.message));
         }).fail(xhr => showError(errorFrom(xhr)))
-          .always(() => $btn.prop('disabled', false).text('Give permission'));
+          .always(() => $btn.prop('disabled', false).text('{{ $submit }}'));
     });
 
     $('#shareCurrent').on('click', '.share-remove', function () {

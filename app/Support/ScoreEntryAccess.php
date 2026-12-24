@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who may enter scores for a subject class: its subject teacher, and any staff
- * member that teacher has given permission to. Used by the portal's score
+ * member an admin has approved to enter them for that teacher. Used by the portal's score
  * sheets and by the mobile API.
  *
  * Scores always stay in the subject teacher's name (broadsheets.staff_id), so
@@ -54,7 +54,8 @@ class ScoreEntryAccess
     }
 
     /**
-     * The people an owner has given permission to, grouped by subject class id.
+     * The people an owner has shared with, approved or still waiting for an
+     * admin, grouped by subject class id.
      *
      * @param  int[]  $subjectclassIds
      */
@@ -62,7 +63,7 @@ class ScoreEntryAccess
     {
         if (!$subjectclassIds) return collect();
 
-        return self::query(fn () => ScoreEntryDelegation::active()->with('delegate:id,name')
+        return self::query(fn () => ScoreEntryDelegation::live()->with('delegate:id,name')
             ->where('owner_id', $ownerId)
             ->whereIn('subjectclass_id', $subjectclassIds)
             ->orderBy('id')->get()
@@ -71,6 +72,7 @@ class ScoreEntryAccess
                 'id'         => (int) $d->id,
                 'name'       => $d->delegate->name ?? 'Former staff member',
                 'expires_on' => $d->expires_on?->format('j M Y'),
+                'pending'    => $d->status === ScoreEntryDelegation::PENDING,
             ])->values()), collect());
     }
 
@@ -87,13 +89,13 @@ class ScoreEntryAccess
             ->update(['last_modified_by' => $userId, 'last_modified_at' => now()]);
     }
 
-    /** Score entry must keep working for teachers if the files are uploaded before the migration runs. */
+    /** Score entry must keep working for teachers if the files are uploaded before the migrations run. */
     private static function query(callable $callback, mixed $default): mixed
     {
         try {
             return $callback();
         } catch (QueryException $e) {
-            if ($e->getCode() === '42S02') return $default; // table not created yet
+            if (in_array($e->getCode(), ['42S02', '42S22'], true)) return $default; // table or column not there yet
 
             throw $e;
         }

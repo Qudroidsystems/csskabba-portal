@@ -41,6 +41,7 @@ use App\Http\Controllers\AppraisalController;
 use App\Http\Controllers\MyAppraisalController;
 use App\Http\Controllers\MyresultroomController;
 use App\Http\Controllers\ScoreEntryDelegationController;
+use App\Http\Controllers\Admin\ScoreDelegationAdminController;
 use App\Http\Controllers\MyScoreSheetController;
 use App\Http\Controllers\MySubjectController;
 use App\Http\Controllers\MySubjectVettingsController;
@@ -547,10 +548,20 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/myresultroom', [MyresultroomController::class, 'index'])->name('myresultroom.index');
     Route::post('/myresultroom', [MyresultroomController::class, 'index']);
     Route::post('/myresultroom/store', [MyresultroomController::class, 'store']);
-    // A subject teacher lets a colleague enter their scores
+    // A subject teacher asks for a colleague to enter their scores
     Route::get('/myresultroom/share/staff', [ScoreEntryDelegationController::class, 'staff'])->name('myresultroom.share.staff');
     Route::post('/myresultroom/share', [ScoreEntryDelegationController::class, 'store'])->name('myresultroom.share.store');
     Route::delete('/myresultroom/share/{delegation}', [ScoreEntryDelegationController::class, 'destroy'])->whereNumber('delegation')->name('myresultroom.share.destroy');
+    // Admins approve those requests, or share for a teacher
+    Route::prefix('score-delegations')->name('score-delegations.')->controller(ScoreDelegationAdminController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/people', 'people')->name('people');
+        Route::get('/subjects', 'subjects')->name('subjects');
+        Route::post('/approve', 'approve')->name('approve');
+        Route::post('/decline', 'decline')->name('decline');
+        Route::delete('/{delegation}', 'destroy')->whereNumber('delegation')->name('destroy');
+    });
     Route::delete('/subjects/registered-classes', [MyresultroomController::class, 'delete']);
 
     Route::resource('studentresults', StudentResultsController::class);
