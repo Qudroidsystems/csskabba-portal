@@ -11,6 +11,7 @@ use App\Models\Broadsheets;
 use App\Models\Schoolclass;
 use App\Models\ScoresheetLock;
 use App\Models\Subjectclass;
+use App\Support\ScoreEntryAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,8 @@ use Maatwebsite\Excel\Facades\Excel;
  * totals, grades, cumulative figures (cum / cum_ave) and the four position
  * columns are calculated by exactly the same code as on the portal.
  *
- * A teacher may only open and edit the subject classes assigned to them;
+ * A teacher may only open and edit the subject classes assigned to them, or
+ * shared with them by the subject teacher;
  * staff with "Update my-subject" + admin score-entry rights are not given
  * extra reach here (admins keep using the portal for that).
  */
@@ -69,6 +71,7 @@ class ScoresheetController extends MyScoreSheetController
         }
 
         $res = $this->singleUpdateScore($request);
+        if (!empty($res->getData(true)['success'])) ScoreEntryAccess::stamp([(int) $b->id], (int) $request->user()->id);
         return $this->wrap($res);
     }
 
@@ -107,6 +110,7 @@ class ScoresheetController extends MyScoreSheetController
             $res = $this->bulkUpdateScores($request);
             $body = $res->getData(true);
             if (empty($body['success'])) return $this->wrap($res);
+            ScoreEntryAccess::stamp(array_column($scores, 'id'), (int) $request->user()->id);
             $message = $body['message'] ?? null;
             $warnings = (array) ($body['warnings'] ?? []);
         }
@@ -341,17 +345,17 @@ class ScoresheetController extends MyScoreSheetController
                      DB::raw("TRIM(CONCAT(COALESCE(c.schoolclass,''), ' ', COALESCE(a.arm,''))) as class_name")]);
 
         if (!$sjc) return $this->fail('Score sheet not found.', 404, 'not_found');
-        if ((int) $sjc->staffid !== (int) $request->user()->id) {
+        if (!$this->ownsSubjectclass($request, $subjectclass)) {
             return $this->fail('This score sheet is not assigned to you.', 403, 'forbidden');
         }
 
         return [$sjc, (int) $sjc->staffid, (int) $sjc->schoolclassid, (int) $request->term_id, (int) $request->session_id];
     }
 
+    /** The subject teacher, or a colleague they gave permission to enter scores. */
     protected function ownsSubjectclass(Request $request, int $subjectclass): bool
     {
-        return DB::table('subjectclass as sjc')->join('subjectteacher as st', 'st.id', '=', 'sjc.subjectteacherid')
-            ->where('sjc.id', $subjectclass)->where('st.staffid', $request->user()->id)->exists();
+        return ScoreEntryAccess::canEnter((int) $request->user()->id, $subjectclass);
     }
 
     protected function assessmentsFor(?Schoolclass $schoolclass)

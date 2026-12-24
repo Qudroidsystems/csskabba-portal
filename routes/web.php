@@ -39,6 +39,7 @@ use App\Http\Controllers\TeacherPerformanceController;
 use App\Http\Controllers\AppraisalController;
 use App\Http\Controllers\MyAppraisalController;
 use App\Http\Controllers\MyresultroomController;
+use App\Http\Controllers\ScoreEntryDelegationController;
 use App\Http\Controllers\MyScoreSheetController;
 use App\Http\Controllers\MySubjectController;
 use App\Http\Controllers\MySubjectVettingsController;
@@ -544,6 +545,10 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/myresultroom', [MyresultroomController::class, 'index'])->name('myresultroom.index');
     Route::post('/myresultroom', [MyresultroomController::class, 'index']);
     Route::post('/myresultroom/store', [MyresultroomController::class, 'store']);
+    // A subject teacher lets a colleague enter their scores
+    Route::get('/myresultroom/share/staff', [ScoreEntryDelegationController::class, 'staff'])->name('myresultroom.share.staff');
+    Route::post('/myresultroom/share', [ScoreEntryDelegationController::class, 'store'])->name('myresultroom.share.store');
+    Route::delete('/myresultroom/share/{delegation}', [ScoreEntryDelegationController::class, 'destroy'])->whereNumber('delegation')->name('myresultroom.share.destroy');
     Route::delete('/subjects/registered-classes', [MyresultroomController::class, 'delete']);
 
     Route::resource('studentresults', StudentResultsController::class);

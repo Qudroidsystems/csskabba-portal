@@ -153,6 +153,11 @@
 .btn-mock { background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
 .btn-mock:hover { background:#fde68a; color:#b45309; text-decoration:none; }
 
+/* ── Shared score entry ──────────────────────────────── */
+.btn-share { background:#eff6ff; color:var(--s-accent); border:1px solid #bfdbfe; }
+.btn-share:hover { background:#dbeafe; }
+.badge-shared { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+
 /* ── Table view ──────────────────────────────────────── */
 .s-table th {
     background:var(--s-primary); color:#fff;
@@ -638,6 +643,16 @@ $(document).ready(function () {
         return `${baseUrl}/subjectscoresheet-mock/${s.schoolclassid}/${s.subjectclassid}/${s.userid}/${s.termid}/${s.session_id}`;
     }
 
+    // ── Whose subject it is, or who else may enter its scores ────
+    function sharedRow(s) {
+        if (s.shared_by) {
+            return `<div class="mt-1"><span class="subject-badge badge-shared"><i class="ri-user-shared-line me-1"></i>For ${escHtml(s.shared_by)}</span></div>`;
+        }
+        const people = s.shared_with || [];
+        if (!people.length) return '';
+        return `<div class="mt-1"><span class="subject-badge badge-shared"><i class="ri-user-shared-line me-1"></i>Shared with ${escHtml(people.map(p => p.name).join(', '))}</span></div>`;
+    }
+
     // ── Build one grid card HTML ─────────────────────────────────
     function buildCard(s) {
         const tUrl = terminalUrl(s);
@@ -675,6 +690,7 @@ $(document).ready(function () {
                     <i class="ri-calendar-event-line"></i>
                     <span><strong>Term:</strong> ${escHtml(s.term)} &nbsp;|&nbsp; <strong>Session:</strong> ${escHtml(s.session)}</span>
                 </div>
+                ${sharedRow(s)}
                 <div class="mt-2">
                     ${terminalBadge}
                     ${mockBadge}
@@ -687,6 +703,9 @@ $(document).ready(function () {
                 <a href="${mUrl}" class="btn-action btn-mock">
                     <i class="ri-flask-line me-1"></i>${s.broadsheet_mock_exists ? 'View Mock' : 'Enter Mock'}
                 </a>
+                ${s.shared_by ? '' : `<button type="button" class="btn-action btn-share" data-id="${s.subjectclassid}">
+                    <i class="ri-user-shared-line me-1"></i>Share
+                </button>`}
             </div>
         </div>`;
     }
@@ -716,11 +735,12 @@ $(document).ready(function () {
             <td><span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2" style="border-radius:6px;font-size:12px;">${escHtml(s.subjectcode)}</span></td>
             <td>${escHtml(s.term)}</td>
             <td>${escHtml(s.session)}</td>
-            <td>${terminalBadge}${mockBadge}</td>
+            <td>${terminalBadge}${mockBadge}${sharedRow(s)}</td>
             <td>
                 <div class="d-flex gap-1">
                     <a href="${tUrl}" class="btn btn-sm ${tBtnClass}" title="${s.broadsheet_exists ? 'View Terminal' : 'Enter Terminal'}"><i class="ri-file-list-line"></i></a>
                     <a href="${mUrl}" class="btn btn-sm ${mBtnClass}" title="${s.broadsheet_mock_exists ? 'View Mock' : 'Enter Mock'}"><i class="ri-flask-line"></i></a>
+                    ${s.shared_by ? '' : `<button type="button" class="btn btn-sm btn-share" data-id="${s.subjectclassid}" title="Share score entry"><i class="ri-user-shared-line"></i></button>`}
                 </div>
             </td>
         </tr>`;
@@ -887,6 +907,10 @@ $(document).ready(function () {
 
     // ── Initial stats (server-rendered data) ────────────────────
     updateStats(allSubjects);
+
+    // Used by the "Share score entry" window
+    window.ResultRoom = { subjects: () => allSubjects, refresh: () => applySearch($('#searchInput').val()), toast, escHtml };
 });
 </script>
+@include('myresultroom._share')
 @endsection

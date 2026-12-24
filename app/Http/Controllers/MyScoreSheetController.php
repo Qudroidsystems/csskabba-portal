@@ -3,6 +3,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureScoreEntryAccess;
 use App\Exports\MarksSheetExport;
 use App\Exports\MockMarksSheetExport;
 use App\Exports\MockRecordsheetExport;
@@ -31,6 +32,18 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class MyScoreSheetController extends Controller
 {
+    public function __construct()
+    {
+        // Only the subject teacher, a colleague they gave permission to, or a score entry admin.
+        $this->middleware(EnsureScoreEntryAccess::class)->only([
+            'subjectscoresheet', 'results', 'edit', 'update', 'singleUpdateScore', 'bulkUpdateScores', 'destroy',
+            'import', 'export', 'downloadMarkSheet', 'downloadMarksSheet', 'downloadScoresPdf',
+            'assessmentScoresheet', 'subassessmentScoresheet',
+            'mockSubjectscoresheet', 'mockResults', 'mockEdit', 'mockUpdate', 'mockSingleUpdateScore', 'mockBulkUpdateScores',
+            'mockDestroy', 'mockImport', 'mockExport', 'mockDownloadMarkSheet',
+        ]);
+    }
+
     // =========================================================================
     // LOCK PROTECTION HELPER
     // =========================================================================

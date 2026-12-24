@@ -13,12 +13,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Validation\ValidationException;
+use App\Support\ScoreEntryAccess;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class MyresultroomController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:View myresult-room|Create myresult-room|Update myresult-room|Delete myresult-room', ['only' => ['index']]);
+        // Staff a teacher has shared a subject with get in without the permission.
+        $this->middleware(function ($request, $next) {
+            if ($request->user() && ScoreEntryAccess::sharedWith((int) $request->user()->id)) {
+                return $next($request);
+            }
+
+            return app(PermissionMiddleware::class)
+                ->handle($request, $next, 'View myresult-room|Create myresult-room|Update myresult-room|Delete myresult-room');
+        })->only('index');
         $this->middleware('permission:Create myresult-room', ['only' => ['create', 'store']]);
         $this->middleware('permission:Update myresult-room', ['only' => ['edit', 'update']]);
         $this->middleware('permission:Delete myresult-room', ['only' => ['destroy']]);
@@ -51,7 +61,10 @@ class MyresultroomController extends Controller
 
                 Log::info('Filter request received', ['user_id' => $user->id, 'validated' => $validated]);
 
-                $subjectsQuery = SubjectTeacher::where('subjectteacher.staffid', $user->id)
+                // The user's own subjects, and those other teachers have shared with them.
+                $sharedIds = ScoreEntryAccess::sharedWith((int) $user->id);
+
+                $subjectsQuery = SubjectTeacher::query()
                     ->leftJoin('users', 'users.id', '=', 'subjectteacher.staffid')
                     ->leftJoin('subjectclass', 'subjectclass.subjectteacherid', '=', 'subjectteacher.id')
                     ->leftJoin('schoolclass', 'schoolclass.id', '=', 'subjectclass.schoolclassid')
@@ -61,6 +74,7 @@ class MyresultroomController extends Controller
                     ->leftJoin('schoolsession', 'schoolsession.id', '=', 'subjectteacher.sessionid')
                     ->leftJoin('schoolclass_classcategory', 'schoolclass_classcategory.schoolclass_id', '=', 'schoolclass.id')
                     ->leftJoin('classcategories', 'classcategories.id', '=', 'schoolclass_classcategory.classcategory_id')
+                    ->where(fn ($q) => $q->where('subjectteacher.staffid', $user->id)->orWhereIn('subjectclass.id', $sharedIds))
                     ->where('subjectteacher.sessionid', $validated['sessionid'])
                     ->where('subjectteacher.termid', $validated['termid'])
                     ->whereNotNull('subjectclass.id')
@@ -110,9 +124,11 @@ class MyresultroomController extends Controller
                     ]);
                 }
 
-                $mysubjects = $subjectTeachersData->map(function ($subject) use ($user) {
+                $shares = ScoreEntryAccess::sharesFor((int) $user->id, $subjectTeachersData->pluck('subjectclassid')->all());
+
+                $mysubjects = $subjectTeachersData->map(function ($subject) use ($user, $shares) {
                     try {
-                        $broadsheetExists = Broadsheets::where('staff_id', $user->id)
+                        $broadsheetExists = Broadsheets::where('staff_id', $subject->userid)
                             ->where('subjectclass_id', $subject->subjectclassid)
                             ->where('term_id', $subject->termid)
                             ->whereHas('broadsheetRecord', function ($query) use ($subject) {
@@ -120,7 +136,7 @@ class MyresultroomController extends Controller
                             })
                             ->exists();
 
-                        $broadsheetMockExists = BroadsheetsMock::where('staff_id', $user->id)
+                        $broadsheetMockExists = BroadsheetsMock::where('staff_id', $subject->userid)
                             ->where('subjectclass_id', $subject->subjectclassid)
                             ->where('term_id', $subject->termid)
                             ->whereHas('broadsheetRecordMock', function ($query) use ($subject) {
@@ -154,6 +170,8 @@ class MyresultroomController extends Controller
                         'termid' => $subject->termid,
                         'broadsheet_exists' => $broadsheetExists,
                         'broadsheet_mock_exists' => $broadsheetMockExists,
+                        'shared_by' => (int) $subject->userid === (int) $user->id ? null : $subject->staffname,
+                        'shared_with' => $shares[$subject->subjectclassid] ?? [],
                     ];
                 })->filter();
 

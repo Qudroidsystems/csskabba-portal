@@ -5,6 +5,7 @@ namespace App\Services\Api;
 use App\Models\FeatureFlag;
 use App\Models\User;
 use App\Services\Parents\ParentAccountService;
+use App\Support\ScoreEntryAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -32,10 +33,12 @@ class ApiUserPresenter
         });
 
         $teaches = $isStaff && DB::table('subjectteacher')->where('staffid', $user->id)->exists();
+        // Also staff a subject teacher has asked to enter scores for them.
+        $entersScores = $teaches || ($isStaff && ScoreEntryAccess::sharedWith((int) $user->id));
         $classTeacher = $isStaff && DB::table('classteacher')->where('staffid', $user->id)->exists();
 
         $abilities = [
-            'scores.enter'          => $teaches,
+            'scores.enter'          => $entersScores,
             'attendance.mark'       => $classTeacher || $can('Create attendance-register'),
             'management.dashboard'  => $can('View management dashboard'),
             'students.view'         => $can('View student', 'Show Student'),

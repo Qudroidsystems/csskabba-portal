@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Api\V1\Staff;
 
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Support\ScoreEntryAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * A teacher's subject assignments (subject × class × term) with score-entry
- * progress — the app's way into each score sheet. Same figures as the
+ * progress — the app's way into each score sheet. Subjects another teacher has
+ * shared with them for score entry are listed too, with that teacher in shared_by. Same figures as the
  * portal's "My Subjects" page.
  */
 class SubjectController extends ApiController
@@ -20,6 +22,8 @@ class SubjectController extends ApiController
         $sessionId = (int) ($request->get('session_id') ?: $this->currentSessionId());
         $termId = $request->filled('term_id') ? (int) $request->term_id : null;
 
+        $sharedIds = ScoreEntryAccess::sharedWith((int) $user->id);
+
         $rows = DB::table('subjectteacher as st')
             ->join('subject as s', 's.id', '=', 'st.subjectid')
             ->leftJoin('subjectclass as sjc', 'sjc.subjectteacherid', '=', 'st.id')
@@ -27,13 +31,15 @@ class SubjectController extends ApiController
             ->leftJoin('schoolarm as arm', 'arm.id', '=', 'sc.arm')
             ->leftJoin('schoolterm as t', 't.id', '=', 'st.termid')
             ->leftJoin('schoolsession as ss', 'ss.id', '=', 'st.sessionid')
-            ->where('st.staffid', $user->id)
+            ->leftJoin('users as owner', 'owner.id', '=', 'st.staffid')
+            ->where(fn ($q) => $q->where('st.staffid', $user->id)->orWhereIn('sjc.id', $sharedIds))
             ->when($sessionId, fn ($q) => $q->where('st.sessionid', $sessionId))
             ->when($termId, fn ($q) => $q->where('st.termid', $termId))
             ->orderBy('st.termid')->orderBy('s.subject')->orderBy('sc.schoolclass')->orderBy('arm.arm')
             ->get([
                 'st.id as subjectteacher_id', 'sjc.id as subjectclass_id', 's.id as subject_id', 's.subject', 's.subject_code',
                 'sc.id as schoolclass_id', 'sc.schoolclass', 'arm.arm', 'st.termid', 't.term', 'st.sessionid', 'ss.session',
+                'st.staffid', 'owner.name as owner_name',
             ]);
 
         $rows = $this->attachProgress($rows);
@@ -57,23 +63,25 @@ class SubjectController extends ApiController
             'vetted'            => $r->vetted,
             'progress'          => $r->progress,
             'status'            => $r->status,
+            'shared_by'         => (int) $r->staffid === (int) $user->id ? null : $r->owner_name,
         ])->values(), null, 200, [
             'session_id'  => $sessionId,
             'subjects'    => $rows->pluck('subject_id')->unique()->count(),
             'classes'     => $withClass->pluck('schoolclass_id')->unique()->count(),
             'students'    => (int) $withClass->sum('students'),
             'progress'    => $withClass->count() ? (int) round($withClass->avg('progress')) : 0,
-            'periods'     => $this->periods($user->id),
+            'periods'     => $this->periods($user->id, $sharedIds),
         ]);
     }
 
     /** Sessions (newest first) and their terms in which this teacher had subjects — for the history picker. */
-    protected function periods(int $staffId): array
+    protected function periods(int $staffId, array $sharedIds): array
     {
         $rows = DB::table('subjectteacher as st')
             ->join('schoolsession as ss', 'ss.id', '=', 'st.sessionid')
             ->join('schoolterm as t', 't.id', '=', 'st.termid')
-            ->where('st.staffid', $staffId)
+            ->where(fn ($q) => $q->where('st.staffid', $staffId)
+                ->orWhereIn('st.id', DB::table('subjectclass')->whereIn('id', $sharedIds)->select('subjectteacherid')))
             ->distinct()->orderByDesc('st.sessionid')->orderBy('st.termid')
             ->get(['st.sessionid', 'ss.session', 'ss.status', 'st.termid', 't.term']);
 

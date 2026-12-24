@@ -950,16 +950,17 @@
 
                     {{-- RECORDS AND RESULTS --}}
                     @feature('results')
-                    @if(auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View admin-score-entry') || auth()->user()->can('View report-approvals') || auth()->user()->can('Submit report cards') || auth()->user()->can('Approve report cards') || auth()->user()->can('View student-academic-profile'))
+                    @php $canSeeResultRoom = auth()->user()->can('View myresult-room') || \App\Support\ScoreEntryAccess::sharedWith((int) auth()->id()); @endphp
+                    @if($canSeeResultRoom || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View admin-score-entry') || auth()->user()->can('View report-approvals') || auth()->user()->can('Submit report cards') || auth()->user()->can('Approve report cards') || auth()->user()->can('View student-academic-profile'))
                         <li class="nav-item">
                             <a href="#sidebarRecords" class="nav-link menu-link collapsed" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarRecords">
                                 <i class="ph-folder-open"></i> <span>Records and Results</span>
                             </a>
                             <div class="collapse menu-dropdown" id="sidebarRecords">
                                 <ul class="nav nav-sm flex-column">
-                                    @can('View myresult-room')
+                                    @if($canSeeResultRoom)
                                         <li class="nav-item"><a href="{{ route('myresultroom.index') }}" class="nav-link">Terminal Records</a></li>
-                                    @endcan
+                                    @endif
                                     @canany(['View report-approvals', 'Submit report cards', 'Approve report cards'])
                                         <li class="nav-item"><a href="{{ route('report-approvals.index') }}" class="nav-link">Report Card Approval</a></li>
                                     @endcanany
