@@ -39,6 +39,8 @@ use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\StudentExtrasController;
 use App\Http\Controllers\Api\V1\StudentLeaveController;
 use App\Http\Controllers\Api\V1\WebsiteFeedController;
+use App\Http\Controllers\Api\V1\NoticesController;
+use App\Http\Controllers\Api\V1\Admin\ScoreProgressController;
 use Illuminate\Support\Facades\Route;
 
 // ── Public ──────────────────────────────────────────────────────────────
@@ -85,6 +87,11 @@ Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1,api'])->group(f
     Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
+
+    // School notices (portal → Notices) for the app's Notices feed
+    Route::get('notices', [NoticesController::class, 'index'])->name('notices.index');
+    Route::get('notices/{notice}', [NoticesController::class, 'show'])->whereNumber('notice')->name('notices.show');
+    Route::post('notices/{notice}/read', [NoticesController::class, 'read'])->whereNumber('notice')->name('notices.read');
 
     Route::get('me/preferences', [PreferenceController::class, 'show'])->name('preferences.show');
     Route::put('me/preferences', [PreferenceController::class, 'update'])->name('preferences.update');
@@ -219,6 +226,7 @@ Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1,api'])->group(f
     // ── Admin / management ──────────────────────────────────────────────
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('dashboard', [AdminDashboard::class, 'index'])->name('dashboard');
+        Route::get('score-progress', [ScoreProgressController::class, 'progress'])->name('score-progress');
         Route::get('students/search', [AdminDashboard::class, 'searchStudents'])->name('students.search');
 
         Route::get('leave/pending', [LeaveApprovalController::class, 'staffQueue'])->name('leave.pending');
