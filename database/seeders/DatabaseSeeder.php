@@ -588,6 +588,9 @@ class DatabaseSeeder extends Seeder
 
             'AccountingSetupSeeder' =>
                 '📒 Adding ledger accounts and linking expense categories...',
+
+            'AdmissionAndScoreSharingPermissionSeeder' =>
+                '📝 Seeding admissions & shared score entry permissions...',
         ];
 
         $this->runSeederList(
